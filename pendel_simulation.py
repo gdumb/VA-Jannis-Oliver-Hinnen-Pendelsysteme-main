@@ -22,9 +22,10 @@
 #
 #  Starten: In VS Code einfach auf "Run" klicken.
 #  Ergebnis: zwei Grafiken, die sich in eigenen Fenstern öffnen, dazu eine
-#  Kontrolltabelle im Terminal. Gespeichert wird nichts automatisch: Mit dem
-#  Disketten-Symbol im Grafikfenster können Sie jede Grafik selbst als PNG
-#  oder PDF speichern.
+#  Kontrolltabelle im Terminal. Ist ein Fenster kleiner als die Grafik, kann
+#  man darin scrollen (Mausrad; mit gedrückter Umschalttaste seitwärts).
+#  Gespeichert wird nichts automatisch: Mit dem Disketten-Symbol im
+#  Grafikfenster können Sie jede Grafik selbst als PNG oder PDF speichern.
 # =============================================================================
 
 
@@ -36,19 +37,19 @@ G = 9.81          # Erdbeschleunigung g in m/s²
 
 # Masse und Länge werden beim Start im Terminal abgefragt. Drückt man dort
 # nur Enter, werden diese Standardwerte verwendet:
-MASSE_STANDARD = 1.0    # Masse m der Punktmasse in kg
-LAENGE_STANDARD = 1.0   # Pendellänge l in m
+MASSE_STANDARD = 0.0240    # Masse m der Punktmasse in kg
+LAENGE_STANDARD = 20   # Pendellänge l in m
 
 # Startwinkel (in Grad) für Grafik 1 (Zeitverlauf, eine kleine Grafik pro Winkel)
-STARTWINKEL_ZEITVERLAUF = [5, 30, 60, 90]
+STARTWINKEL_ZEITVERLAUF = [5, 10, 30, 60, 90]
 
 # Wie viele Schwingungen (gemessen in T0) in Grafik 1 gezeigt werden
-ANZAHL_SCHWINGUNGEN = 3
+ANZAHL_SCHWINGUNGEN = 5
 
 # Winkelbereich (in Grad) für Grafik 2 (Periodendauer in Abhängigkeit vom Startwinkel)
 WINKEL_MIN = 1
 WINKEL_MAX = 90
-WINKEL_SCHRITT = 1
+WINKEL_SCHRITT = 1  # Schrittweite in Grad (kleiner = genauere Kurve, aber langsamer)
 
 # Bis zu diesem Winkel (in Grad) lasse ich die Kleinwinkelnäherung gelten.
 # Dieser Bereich wird in Grafik 2 farbig hinterlegt.
@@ -58,14 +59,20 @@ GUELTIGKEITSGRENZE = 10
 TABELLEN_WINKEL = [1, 5, 10, 30, 60, 90]
 
 # Farben (passend zu den anderen Grafiken der Arbeit)
-FARBE_SIMULATION = "#E67E22"     # Orange
-FARBE_NAEHERUNG = "#1B7F3B"      # Dunkelgrün
-FARBE_HERVORHEBUNG = "#8B1A1A"   # Dunkelrot
+FARBE_SIMULATION = "#E62222"     # Orange
+FARBE_NAEHERUNG = "#008CFF"      # Dunkelgrün
+FARBE_HERVORHEBUNG = "#5BECA9"   # Dunkelrot
+
+# Grösse der Grafiken in cm. Die Grafiken behalten diese Grösse immer; ist
+# das Fenster kleiner, erscheinen Bildlaufleisten zum Scrollen.
+GRAFIK_BREITE_CM = 20             # Breite beider Grafiken
+HOEHE_PRO_ZEITGRAFIK_CM = 6.5     # Höhe JEDER kleinen Grafik in Grafik 1 (Zeitverlauf)
+HOEHE_PERIODENGRAFIK_CM = 20      # Gesamthöhe von Grafik 2 (Periodendauer)
 
 # Darstellung
-SCHRIFTGROESSE = 13     # Grundschriftgrösse in Punkt
+SCHRIFTGROESSE = 15     # Grundschriftgrösse in Punkt
 LINIENBREITE = 2.5      # Linienbreite der Kurven
-DPI = 300               # Auflösung, wenn Sie eine Grafik als PNG speichern
+DPI = 900               # Auflösung, wenn Sie eine Grafik als PNG speichern
 
 
 # =============================================================================
@@ -75,9 +82,15 @@ DPI = 300               # Auflösung, wenn Sie eine Grafik als PNG speichern
 # matplotlib : Grafiken zeichnen
 # scipy      : solve_ivp (numerisches Lösen von Differentialgleichungen)
 #              und ellipk (elliptisches Integral, nur zur Kontrolle)
+# tkinter    : Fenster mit Bildlaufleisten (gehört fest zu Python dazu)
+
+import tkinter as tk
 
 import numpy as np
-import matplotlib.pyplot as plt
+import matplotlib
+from matplotlib import font_manager
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from scipy.integrate import solve_ivp
 from scipy.special import ellipk
 
@@ -86,11 +99,27 @@ from scipy.special import ellipk
 #  AUSSEHEN DER GRAFIKEN EINSTELLEN
 # =============================================================================
 # Diese Einstellungen gelten für alle Grafiken, die danach gezeichnet werden.
+#
+# Schriften passend zur LaTeX-Vorlage (VA_Grundraster.tex):
+#  - Text: Die Arbeit verwendet "STIX Two Text". Ist diese Schrift auf dem
+#    Computer installiert, wird sie verwendet. Sonst nehmen wir "STIXGeneral",
+#    die bei matplotlib immer dabei ist. Das ist die Vorgängerversion von
+#    STIX Two und sieht fast gleich aus.
+#  - Formeln: Die Vorlage ändert die Formelschrift nicht, LaTeX setzt Formeln
+#    also in der Standardschrift Computer Modern. Dasselbe tun wir hier ("cm").
+#    Alles, was in $...$ steht (z. B. $\theta_0$, $T_0$, $t$), erscheint
+#    darum genau so wie die Formeln im Text der Arbeit.
 
-plt.rcParams.update({
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans"],   # Schrift ohne Serifen
-    "mathtext.fontset": "dejavusans",     # auch Formeln (z. B. θ₀, T₀) in DejaVu Sans
+vorhandene_schriften = {s.name for s in font_manager.fontManager.ttflist}
+if "STIX Two Text" in vorhandene_schriften:
+    TEXTSCHRIFT = "STIX Two Text"
+else:
+    TEXTSCHRIFT = "STIXGeneral"
+
+matplotlib.rcParams.update({
+    "font.family": "serif",
+    "font.serif": [TEXTSCHRIFT],          # Text wie in der Arbeit
+    "mathtext.fontset": "cm",             # Formeln in Computer Modern (LaTeX-Standard)
     "font.size": SCHRIFTGROESSE,
     "axes.labelsize": SCHRIFTGROESSE,
     "axes.titlesize": SCHRIFTGROESSE,
@@ -107,7 +136,7 @@ plt.rcParams.update({
     "grid.alpha": 0.3,
     # Diese drei Einstellungen gelten, wenn Sie eine Grafik im Fenster über
     # das Disketten-Symbol speichern:
-    "savefig.dpi": DPI,                   # PNG mit 300 dpi
+    "savefig.dpi": DPI,                   # PNG mit der oben eingestellten Auflösung
     "savefig.bbox": "tight",              # keinen unnötigen weissen Rand
     "pdf.fonttype": 42,                   # Schrift im PDF als echte Schrift einbetten
 })
@@ -273,10 +302,12 @@ print("Berechne Grafik 1 (Zeitverlauf) ...")
 t_ende = ANZAHL_SCHWINGUNGEN * T0
 t = np.linspace(0, t_ende, 2000)   # 2000 Zeitpunkte -> glatte Kurven
 
+CM = 1 / 2.54                      # matplotlib rechnet in Zoll: 1 cm = 1/2.54 Zoll
+
 anzahl = len(STARTWINKEL_ZEITVERLAUF)
-fig1, achsen = plt.subplots(
+fig1 = Figure(figsize=(GRAFIK_BREITE_CM * CM, HOEHE_PRO_ZEITGRAFIK_CM * anzahl * CM))
+achsen = fig1.subplots(
     anzahl, 1,                     # "anzahl" Grafiken untereinander, 1 Spalte
-    figsize=(8, 2.6 * anzahl),     # Breite, Höhe in Zoll
     sharex=True,                   # alle teilen sich die Zeitachse
 )
 achsen = np.atleast_1d(achsen)     # damit es auch mit nur einem Winkel klappt
@@ -300,11 +331,11 @@ for ax, theta0_grad in zip(achsen, STARTWINKEL_ZEITVERLAUF):
             ha="right", va="top", fontweight="bold", color=FARBE_HERVORHEBUNG,
             bbox=dict(facecolor="white", edgecolor="none", alpha=0.85))
 
-    ax.set_ylabel("Auslenkung θ in °")
+    ax.set_ylabel(r"Auslenkung $\theta$ in °")
     ax.set_ylim(-1.3 * theta0_grad, 1.3 * theta0_grad)
     ax.axhline(0, color="black", linewidth=0.8)   # Nulllinie
 
-achsen[-1].set_xlabel("Zeit t in s")
+achsen[-1].set_xlabel(r"Zeit $t$ in s")
 achsen[-1].set_xlim(0, t_ende)
 
 # Eine gemeinsame Legende oberhalb der obersten Grafik
@@ -314,7 +345,6 @@ achsen[0].legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
 fig1.suptitle(PARAMETER_TEXT)                       # Titel mit m und l
 fig1.tight_layout()
 fig1.align_ylabels(achsen)
-fig1.canvas.manager.set_window_title("pendel_zeitverlauf")   # Name des Fensters
 
 
 # =============================================================================
@@ -332,10 +362,8 @@ T_sim = np.array([periodendauer_simulation(w) for w in winkel])
 # Abweichung von T0 in Prozent: wie viel länger ist die echte Periode?
 abweichung_prozent = (T_sim - T0) / T0 * 100
 
-fig2, (ax_oben, ax_unten) = plt.subplots(
-    2, 1, figsize=(8, 8), sharex=True,
-    gridspec_kw={"height_ratios": [1, 1]},
-)
+fig2 = Figure(figsize=(GRAFIK_BREITE_CM * CM, HOEHE_PERIODENGRAFIK_CM * CM))
+ax_oben, ax_unten = fig2.subplots(2, 1, sharex=True)
 
 for ax in (ax_oben, ax_unten):
     # Gültigkeitsbereich der Kleinwinkelnäherung leicht rot hinterlegen
@@ -349,8 +377,11 @@ ax_oben.plot(winkel, T_sim, color=FARBE_SIMULATION,
              label="Simulation (exakte Gleichung)")
 ax_oben.axhline(T0, color=FARBE_NAEHERUNG, linestyle="--",
                 label=rf"Kleinwinkelnäherung $T_0$ = {T0:.4f} s")
-ax_oben.set_ylabel("Periodendauer T in s")
-ax_oben.legend(loc="upper left", frameon=False)
+ax_oben.set_ylabel(r"Periodendauer $T$ in s")
+
+# Legende oberhalb der oberen Grafik (nicht im Graphen), Einträge nebeneinander
+ax_oben.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
+               frameon=False, borderaxespad=0)
 
 # --- untere Grafik: Abweichung in Prozent ---
 ax_unten.plot(winkel, abweichung_prozent, color=FARBE_SIMULATION)
@@ -382,7 +413,6 @@ for w_markiert in [GUELTIGKEITSGRENZE, winkel[-1]]:
 fig2.suptitle(PARAMETER_TEXT)                       # Titel mit m und l
 fig2.tight_layout()
 fig2.align_ylabels([ax_oben, ax_unten])
-fig2.canvas.manager.set_window_title("pendel_periodendauer")   # Name des Fensters
 
 
 # =============================================================================
@@ -402,9 +432,95 @@ for w in TABELLEN_WINKEL:
     print(f"  {w:>3}°  {T_s:11.8f} s  {T_e:14.8f} s  {rel_fehler:10.1e} %"
           f"  {laenger:13.4f} %")
 print()
-print("Fertig. Die Grafiken sind in eigenen Fenstern geöffnet.")
-print("Speichern: im Grafikfenster auf das Disketten-Symbol klicken (PNG oder PDF).")
-print("Das Programm endet, sobald alle Grafikfenster geschlossen sind.")
 
-# Alle Grafiken in Fenstern öffnen
-plt.show()
+
+# =============================================================================
+#  SCHRITT 9: Grafiken in Fenstern mit Bildlaufleisten anzeigen
+# =============================================================================
+# Normalerweise passt matplotlib eine Grafik an die Fenstergrösse an. Macht man
+# das Fenster kleiner, wird alles zusammengedrückt. Deshalb bauen wir hier
+# eigene Fenster (mit tkinter): Die Grafik behält immer ihre eingestellte
+# Grösse, und wenn das Fenster kleiner ist, kann man scrollen.
+#
+# Aufbau eines Fensters:
+#   - eine "Leinwand" (tk.Canvas), die scrollen kann
+#   - darauf die matplotlib-Grafik in voller Grösse
+#   - rechts und unten je eine Bildlaufleiste
+#   - unten die Werkzeugleiste von matplotlib (mit dem Disketten-Symbol)
+
+def zeige_in_fenstern(grafiken):
+    """Öffnet jede Grafik in einem eigenen, scrollbaren Fenster.
+    grafiken ist eine Liste aus Paaren (Fenstertitel, Figur)."""
+
+    # Ein unsichtbares Hauptfenster hält alle sichtbaren Fenster zusammen.
+    hauptfenster = tk.Tk()
+    hauptfenster.withdraw()
+    offene_fenster = []
+
+    def schliessen(fenster):
+        fenster.destroy()
+        offene_fenster.remove(fenster)
+        if not offene_fenster:          # letztes Fenster zu -> Programm beenden
+            hauptfenster.quit()
+
+    for titel, figur in grafiken:
+        fenster = tk.Toplevel(hauptfenster)
+        fenster.title(titel)
+        offene_fenster.append(fenster)
+
+        # Schliessen über das X, die Taste q oder Strg + W
+        fenster.protocol("WM_DELETE_WINDOW", lambda f=fenster: schliessen(f))
+        fenster.bind("<KeyPress-q>", lambda e, f=fenster: schliessen(f))
+        fenster.bind("<Control-w>", lambda e, f=fenster: schliessen(f))
+
+        # Grösse der Grafik in Bildschirmpunkten (Pixeln)
+        breite, hoehe = (int(round(wert)) for wert in figur.bbox.size)
+
+        # Werkzeugleiste unten, darüber der scrollbare Bereich
+        bereich = tk.Frame(fenster)
+        leinwand = tk.Canvas(bereich, highlightthickness=0, background="white")
+        leiste_y = tk.Scrollbar(bereich, orient="vertical", command=leinwand.yview)
+        leiste_x = tk.Scrollbar(bereich, orient="horizontal", command=leinwand.xview)
+        leinwand.configure(yscrollcommand=leiste_y.set, xscrollcommand=leiste_x.set,
+                           scrollregion=(0, 0, breite, hoehe))
+
+        # Die matplotlib-Grafik in voller Grösse auf die Leinwand legen
+        grafik = FigureCanvasTkAgg(figur, master=leinwand)
+        leinwand.create_window(0, 0, window=grafik.get_tk_widget(), anchor="nw",
+                               width=breite, height=hoehe)
+        grafik.draw()
+
+        werkzeuge = NavigationToolbar2Tk(grafik, fenster, pack_toolbar=False)
+        werkzeuge.update()
+
+        werkzeuge.pack(side="bottom", fill="x")
+        bereich.pack(side="top", fill="both", expand=True)
+        leiste_y.pack(side="right", fill="y")
+        leiste_x.pack(side="bottom", fill="x")
+        leinwand.pack(side="left", fill="both", expand=True)
+
+        # Scrollen mit dem Mausrad (mit Umschalttaste: nach links/rechts)
+        fenster.bind("<MouseWheel>", lambda e, l=leinwand:
+                     l.yview_scroll(int(-e.delta / 120), "units"))
+        fenster.bind("<Shift-MouseWheel>", lambda e, l=leinwand:
+                     l.xview_scroll(int(-e.delta / 120), "units"))
+
+        # Startgrösse: ganze Grafik, aber höchstens 90 % des Bildschirms
+        fenster_breite = min(breite + 25, int(0.9 * fenster.winfo_screenwidth()))
+        fenster_hoehe = min(hoehe + 70, int(0.85 * fenster.winfo_screenheight()))
+        fenster.geometry(f"{fenster_breite}x{fenster_hoehe}")
+
+    hauptfenster.mainloop()             # wartet, bis alle Fenster geschlossen sind
+    hauptfenster.destroy()
+
+
+# Die Fenster nur öffnen, wenn diese Datei direkt gestartet wird (Run).
+if __name__ == "__main__":
+    print("Fertig. Die Grafiken sind in eigenen Fenstern geöffnet.")
+    print("Scrollen: Mausrad (mit Umschalttaste nach links/rechts) oder Bildlaufleisten.")
+    print("Speichern: im Grafikfenster auf das Disketten-Symbol klicken (PNG oder PDF).")
+    print("Das Programm endet, sobald alle Grafikfenster geschlossen sind.")
+    zeige_in_fenstern([
+        ("pendel_zeitverlauf", fig1),
+        ("pendel_periodendauer", fig2),
+    ])
