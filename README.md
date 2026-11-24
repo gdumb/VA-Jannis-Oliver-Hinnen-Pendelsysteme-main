@@ -1,1 +1,206 @@
-# VA Jannis Oliver Hinnen Pendelsysteme
+# Simulation des mathematischen Pendels
+
+Vertiefungsarbeit Jannis Oliver Hinnen – Pendelsysteme
+
+## Was macht der Code?
+
+Die Bewegung eines mathematischen Pendels wird durch die Gleichung
+
+    θ'' + (g/l) · sin(θ) = 0
+
+beschrieben. Mit der **Kleinwinkelnäherung** sin(θ) ≈ θ erhält man die einfache Lösung
+
+    θ(t) = θ₀ · cos(ω·t)      mit  ω = √(g/l)
+    T₀   = 2π · √(l/g)
+
+Diese Näherung gilt aber nur für kleine Winkel. Die echte Gleichung mit dem Sinus lässt sich
+nicht von Hand lösen. Das Programm `pendel_simulation.py` löst sie deshalb **numerisch mit dem
+Computer** und vergleicht das Ergebnis mit der Kleinwinkelnäherung.
+
+Das Programm
+
+1. simuliert das Pendel für die Startwinkel 5°, 30°, 60° und 90° und zeichnet den Verlauf θ(t)
+   zusammen mit der Kleinwinkelnäherung (Grafik 1),
+2. bestimmt die Periodendauer T für alle Startwinkel von 1° bis 90° und vergleicht sie mit T₀
+   (Grafik 2),
+3. kontrolliert die Simulation mit der exakten Formel (elliptisches Integral) und gibt eine
+   Tabelle im Terminal aus,
+4. öffnet beide Grafiken in eigenen Fenstern. Gespeichert wird nichts automatisch, das machen
+   Sie selbst (siehe unten).
+
+Das Pendel startet immer aus der Ruhe (ohne Anfangsgeschwindigkeit). Masse m und Länge l
+werden beim Start abgefragt, g = 9.81 m/s² ist fest eingestellt. Mit den Standardwerten
+m = 1 kg und l = 1 m folgt ω = 3.132 1/s und T₀ = 2.0061 s.
+
+**Bezeichnungen:** Im Code steht `omega` für die Kreisfrequenz √(g/l), so wie in der Arbeit.
+Die Winkelgeschwindigkeit (die Ableitung von θ nach der Zeit) heisst `theta_dot`.
+
+## Wie starte ich das Programm?
+
+1. `pendel_simulation.py` in VS Code öffnen.
+2. Oben rechts auf **Run** (das Dreieck ▷) klicken.
+3. Im Terminal unten fragt das Programm nach der **Masse m in kg** und der **Pendellänge l in m**.
+   Zahl eintippen und Enter drücken. Komma oder Punkt sind beide erlaubt (`2,5` oder `2.5`).
+   Drückt man nur Enter, gilt der Standardwert (1 kg bzw. 1 m).
+4. Nach wenigen Sekunden erscheinen im Terminal die Kontrolltabelle und die Meldung „Fertig“.
+   Gleichzeitig öffnen sich beide Grafiken in je einem eigenen Fenster
+   (`pendel_zeitverlauf` und `pendel_periodendauer`).
+5. Das Programm endet, sobald Sie alle Grafikfenster geschlossen haben.
+
+Benötigt werden nur Python sowie die Pakete `numpy`, `matplotlib` und `scipy`.
+
+### Grafiken speichern
+
+Das Programm speichert keine Dateien. Wenn Sie eine Grafik behalten möchten:
+
+1. Im Grafikfenster in der Werkzeugleiste auf das **Disketten-Symbol** klicken.
+2. Ordner und Dateinamen wählen.
+3. Unter „Dateityp“ **PNG** oder **PDF** auswählen und speichern.
+
+PNG-Dateien werden dabei mit 300 dpi und ohne unnötigen weissen Rand gespeichert. Für LaTeX
+eignet sich PDF am besten, weil es sich ohne Qualitätsverlust vergrössern lässt.
+
+Wenn Sie die Grafiken z. B. in einem Ordner `grafiken` speichern, lassen sie sich in LaTeX so
+einbinden:
+
+```latex
+\includegraphics[width=\textwidth]{grafiken/pendel_periodendauer.pdf}
+```
+
+## Welche Werte kann ich ändern?
+
+Ganz oben in `pendel_simulation.py` steht der Abschnitt **EINSTELLUNGEN**. Dort kann man ändern:
+
+| Name | Bedeutung | Standardwert |
+|---|---|---|
+| `G` | Erdbeschleunigung g in m/s² | 9.81 |
+| `MASSE_STANDARD` | Masse m in kg, wenn man beim Start nur Enter drückt | 1.0 |
+| `LAENGE_STANDARD` | Pendellänge l in m, wenn man beim Start nur Enter drückt | 1.0 |
+| `STARTWINKEL_ZEITVERLAUF` | Startwinkel für Grafik 1 (je eine kleine Grafik) | 5, 30, 60, 90 |
+| `ANZAHL_SCHWINGUNGEN` | gezeigte Zeitspanne in Grafik 1, in Vielfachen von T₀ | 3 |
+| `WINKEL_MIN`, `WINKEL_MAX`, `WINKEL_SCHRITT` | Winkelbereich für Grafik 2 | 1° bis 90° in 1°-Schritten |
+| `GUELTIGKEITSGRENZE` | bis zu diesem Winkel wird der Bereich hinterlegt | 10° |
+| `TABELLEN_WINKEL` | Winkel für die Tabelle im Terminal | 1, 5, 10, 30, 60, 90 |
+| `FARBE_...` | Farben für Simulation, Näherung und Hervorhebung | Orange, Dunkelgrün, Dunkelrot |
+| `SCHRIFTGROESSE`, `LINIENBREITE` | Aussehen der Grafiken | 13, 2.5 |
+| `DPI` | Auflösung beim Speichern als PNG | 300 |
+
+Alle Winkel werden in **Grad** angegeben. Nach einer Änderung einfach speichern und erneut auf
+Run klicken.
+
+Die gewählten Werte für m und l stehen als Titel über beiden Grafiken.
+
+## Welche Rolle spielt die Masse?
+
+Die Pendelgleichung kommt aus Newtons Gesetz „Masse mal Beschleunigung = Kraft“. Entlang der
+Kreisbahn wirkt die Rückstellkraft F = −m·g·sin(θ), die Bahnbeschleunigung ist a = l·θ''.
+Also gilt
+
+    m · l · θ'' = −m · g · sin(θ)
+
+Die Masse steht auf beiden Seiten genau einmal als Faktor. Man kann also durch m teilen, und
+zwar **bei jedem Winkel**, auch bei grossen. Der Sinus ändert daran nichts. Es bleibt
+
+    θ'' = −(g/l) · sin(θ)
+
+Deshalb hängen der Verlauf θ(t) und die Periodendauer T **nicht von der Masse ab**, nur von l
+und g. Ein schweres Pendel braucht zwar eine grössere Kraft, ist aber im gleichen Mass träger.
+Das Programm rechnet absichtlich mit Kraft und Masse (Funktion `pendel_gleichung`), damit man das
+nachprüfen kann: Bei 2 kg oder 50 kg kommen genau dieselben Zahlen heraus wie bei 1 kg.
+
+Die Masse spielt erst eine Rolle bei Grössen wie der Seilkraft oder der Energie, oder beim echten
+Pendel mit Luftwiderstand. Diese Effekte enthält das mathematische Pendel nicht.
+
+## Was hängt von der Länge ab?
+
+Ein längeres Pendel schwingt langsamer: T₀ = 2π·√(l/g) wächst mit der Wurzel der Länge
+(bei l = 4 m ist T₀ doppelt so gross wie bei l = 1 m). Auch die echte Periodendauer T wird im
+gleichen Verhältnis länger. Die **prozentuale Abweichung** von T₀ hängt daher nur vom
+Startwinkel ab und ist für jede Länge gleich, z. B. immer etwa 18 % bei 90°.
+
+## Warum ein System erster Ordnung?
+
+Die Pendelgleichung enthält die **zweite** Ableitung θ''. Die üblichen numerischen Verfahren
+(auch `solve_ivp`) können aber nur Gleichungen mit **ersten** Ableitungen lösen.
+
+Der Trick: Man führt die Winkelgeschwindigkeit als zweite Unbekannte ein,
+θ_dot = θ'. Dann wird aus *einer* Gleichung zweiter Ordnung ein *System aus zwei* Gleichungen
+erster Ordnung:
+
+    θ'      = θ_dot
+    θ_dot'  = F / (m·l) = -(g/l) · sin(θ)
+
+Die erste Zeile sagt nur, dass θ_dot die Ableitung von θ ist. Die zweite Zeile ist die
+eigentliche Pendelgleichung. Der Zustand des Pendels zu jedem Zeitpunkt besteht damit aus zwei
+Zahlen: dem Winkel θ und der Winkelgeschwindigkeit θ_dot. Für den Start braucht man genau diese
+zwei Werte: θ(0) = θ₀ und θ_dot(0) = 0.
+
+## Was macht `solve_ivp` ungefähr?
+
+`solve_ivp` aus der Bibliothek scipy löst ein „Anfangswertproblem“ (englisch *initial value
+problem*, daher der Name). Man gibt ihm
+
+- die Gleichungen (wie sich θ und θ_dot gerade ändern),
+- die Startwerte θ₀ und 0,
+- und die Zeitspanne.
+
+Das Programm geht dann in vielen kleinen Zeitschritten vorwärts. In jedem Schritt schaut es, wie
+schnell sich θ und θ_dot gerade ändern, und berechnet daraus die Werte ein kleines Stück später.
+Damit das genau wird, wertet das Verfahren die Gleichung pro Schritt an mehreren Zwischenpunkten
+aus (Runge-Kutta-Verfahren, hier die sehr genaue Variante `DOP853`).
+
+Die Schrittweite passt `solve_ivp` selbst an: Es schätzt in jedem Schritt seinen eigenen Fehler.
+Ist der Fehler grösser als erlaubt, wird der Schritt mit kleinerer Schrittweite wiederholt.
+Die erlaubten Fehler werden mit `rtol = 1e-11` und `atol = 1e-12` sehr klein vorgegeben.
+
+Zusätzlich kann `solve_ivp` **Ereignisse** finden. Das Programm nutzt das, um die Zeitpunkte zu
+bestimmen, an denen das Pendel durch die Ruhelage θ = 0 geht (immer in derselben Richtung).
+Der Abstand zwischen zwei solchen Durchgängen ist genau eine Periodendauer T.
+
+## Was sieht man in den Grafiken?
+
+### Grafik 1: `pendel_zeitverlauf`
+
+Vier Grafiken untereinander, für die Startwinkel 5°, 30°, 60° und 90°. Jeweils gezeigt ist die
+Auslenkung θ über der Zeit, etwa drei Schwingungen lang:
+
+- **orange (durchgezogen):** Simulation der exakten Gleichung,
+- **dunkelgrün (gestrichelt):** Kleinwinkelnäherung θ₀ · cos(ω·t).
+
+Bei **5°** liegen die beiden Kurven praktisch aufeinander. Je grösser der Startwinkel, desto
+schneller laufen sie auseinander: Das echte Pendel schwingt **langsamer** als die Näherung
+vorhersagt, seine Kurve hinkt immer mehr hinterher. Bei **90°** ist der Unterschied nach drei
+Schwingungen schon fast eine halbe Schwingung gross: Die beiden Kurven sind dann nahezu gegenphasig. Die Amplitude bleibt dabei gleich, weil
+keine Reibung eingerechnet ist.
+
+### Grafik 2: `pendel_periodendauer`
+
+- **Oben:** Periodendauer T in Abhängigkeit vom Startwinkel θ₀. Die orange Kurve ist die
+  Simulation, die grüne gestrichelte Linie ist T₀ = 2.0061 s aus der Kleinwinkelnäherung (für
+  alle Winkel gleich).
+- **Unten:** Um wie viel Prozent die echte Periodendauer länger ist als T₀,
+  also (T − T₀)/T₀ · 100 %.
+
+Der Bereich bis 10°, in dem die Kleinwinkelnäherung gelten soll, ist rot hinterlegt. Dort ist
+die Abweichung höchstens 0.19 %. Danach wächst sie immer schneller und erreicht bei 90° etwa 18 %.
+
+### Kontrolle
+
+Am Ende vergleicht das Programm die simulierten Periodendauern mit der exakten Formel
+
+    T = 4 · √(l/g) · K(m)      mit  m = sin²(θ₀/2)
+
+(K = vollständiges elliptisches Integral erster Art, in scipy `ellipk`). Simulation und exakte
+Formel stimmen auf etwa 10 Stellen überein.
+
+Die folgende Tabelle gilt für l = 1 m (bei jeder Masse). Bei einer anderen Länge ändern sich
+die Periodendauern, die Prozentwerte bleiben gleich.
+
+| θ₀ | T in s | T länger als T₀ |
+|---|---|---|
+| 1° | 2.00610 | 0.0019 % |
+| 5° | 2.00702 | 0.048 % |
+| 10° | 2.00989 | 0.19 % |
+| 30° | 2.04099 | 1.74 % |
+| 60° | 2.15287 | 7.32 % |
+| 90° | 2.36784 | 18.03 % |

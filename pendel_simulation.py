@@ -1,0 +1,410 @@
+# =============================================================================
+#  Simulation des mathematischen Pendels
+#  Vergleich: exakte (numerische) Lösung  <->  Kleinwinkelnäherung
+# =============================================================================
+#
+#  Bewegungsgleichung des mathematischen Pendels:
+#
+#        theta''  +  (g / l) * sin(theta)  =  0
+#
+#  Kleinwinkelnäherung (sin(theta) ≈ theta):
+#
+#        theta(t) = theta0 * cos(omega * t)     mit  omega = sqrt(g / l)
+#        T0       = 2 * pi * sqrt(l / g)
+#
+#  Dieses Programm löst die Gleichung MIT dem Sinus numerisch (also ohne
+#  Näherung) und vergleicht das Ergebnis mit der Kleinwinkelnäherung.
+#
+#  Bezeichnungen (wie in der Arbeit):
+#     theta      Auslenkungswinkel
+#     theta_dot  Winkelgeschwindigkeit  (= Ableitung von theta nach der Zeit)
+#     omega      Kreisfrequenz sqrt(g / l)  (NICHT die Winkelgeschwindigkeit!)
+#
+#  Starten: In VS Code einfach auf "Run" klicken.
+#  Ergebnis: zwei Grafiken, die sich in eigenen Fenstern öffnen, dazu eine
+#  Kontrolltabelle im Terminal. Gespeichert wird nichts automatisch: Mit dem
+#  Disketten-Symbol im Grafikfenster können Sie jede Grafik selbst als PNG
+#  oder PDF speichern.
+# =============================================================================
+
+
+# =============================================================================
+#  EINSTELLUNGEN  –  hier dürfen Sie Werte ändern
+# =============================================================================
+
+G = 9.81          # Erdbeschleunigung g in m/s²
+
+# Masse und Länge werden beim Start im Terminal abgefragt. Drückt man dort
+# nur Enter, werden diese Standardwerte verwendet:
+MASSE_STANDARD = 1.0    # Masse m der Punktmasse in kg
+LAENGE_STANDARD = 1.0   # Pendellänge l in m
+
+# Startwinkel (in Grad) für Grafik 1 (Zeitverlauf, eine kleine Grafik pro Winkel)
+STARTWINKEL_ZEITVERLAUF = [5, 30, 60, 90]
+
+# Wie viele Schwingungen (gemessen in T0) in Grafik 1 gezeigt werden
+ANZAHL_SCHWINGUNGEN = 3
+
+# Winkelbereich (in Grad) für Grafik 2 (Periodendauer in Abhängigkeit vom Startwinkel)
+WINKEL_MIN = 1
+WINKEL_MAX = 90
+WINKEL_SCHRITT = 1
+
+# Bis zu diesem Winkel (in Grad) lasse ich die Kleinwinkelnäherung gelten.
+# Dieser Bereich wird in Grafik 2 farbig hinterlegt.
+GUELTIGKEITSGRENZE = 10
+
+# Startwinkel (in Grad), für die am Ende eine Tabelle im Terminal ausgegeben wird
+TABELLEN_WINKEL = [1, 5, 10, 30, 60, 90]
+
+# Farben (passend zu den anderen Grafiken der Arbeit)
+FARBE_SIMULATION = "#E67E22"     # Orange
+FARBE_NAEHERUNG = "#1B7F3B"      # Dunkelgrün
+FARBE_HERVORHEBUNG = "#8B1A1A"   # Dunkelrot
+
+# Darstellung
+SCHRIFTGROESSE = 13     # Grundschriftgrösse in Punkt
+LINIENBREITE = 2.5      # Linienbreite der Kurven
+DPI = 300               # Auflösung, wenn Sie eine Grafik als PNG speichern
+
+
+# =============================================================================
+#  BIBLIOTHEKEN LADEN
+# =============================================================================
+# numpy      : rechnen mit Zahlenlisten (Arrays), sin, cos, pi, ...
+# matplotlib : Grafiken zeichnen
+# scipy      : solve_ivp (numerisches Lösen von Differentialgleichungen)
+#              und ellipk (elliptisches Integral, nur zur Kontrolle)
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import solve_ivp
+from scipy.special import ellipk
+
+
+# =============================================================================
+#  AUSSEHEN DER GRAFIKEN EINSTELLEN
+# =============================================================================
+# Diese Einstellungen gelten für alle Grafiken, die danach gezeichnet werden.
+
+plt.rcParams.update({
+    "font.family": "sans-serif",
+    "font.sans-serif": ["DejaVu Sans"],   # Schrift ohne Serifen
+    "mathtext.fontset": "dejavusans",     # auch Formeln (z. B. θ₀, T₀) in DejaVu Sans
+    "font.size": SCHRIFTGROESSE,
+    "axes.labelsize": SCHRIFTGROESSE,
+    "axes.titlesize": SCHRIFTGROESSE,
+    "xtick.labelsize": SCHRIFTGROESSE - 1,
+    "ytick.labelsize": SCHRIFTGROESSE - 1,
+    "legend.fontsize": SCHRIFTGROESSE - 1,
+    "lines.linewidth": LINIENBREITE,
+    "axes.linewidth": 1.2,                # Achsen etwas kräftiger
+    "xtick.major.width": 1.2,
+    "ytick.major.width": 1.2,
+    "axes.spines.top": False,             # Rahmen oben weglassen
+    "axes.spines.right": False,           # Rahmen rechts weglassen
+    "axes.grid": True,                    # dezentes Gitter
+    "grid.alpha": 0.3,
+    # Diese drei Einstellungen gelten, wenn Sie eine Grafik im Fenster über
+    # das Disketten-Symbol speichern:
+    "savefig.dpi": DPI,                   # PNG mit 300 dpi
+    "savefig.bbox": "tight",              # keinen unnötigen weissen Rand
+    "pdf.fonttype": 42,                   # Schrift im PDF als echte Schrift einbetten
+})
+
+
+# =============================================================================
+#  SCHRITT 0: Masse und Länge im Terminal abfragen
+# =============================================================================
+# input() wartet, bis man im Terminal etwas eintippt und Enter drückt.
+# Die Funktion unten prüft die Eingabe: Sie erlaubt Komma oder Punkt als
+# Dezimalzeichen, verlangt eine positive Zahl und fragt sonst noch einmal.
+
+def frage_zahl(frage, standardwert, einheit):
+    while True:
+        eingabe = input(f"{frage} in {einheit} [Enter = {standardwert:g}]: ").strip()
+        if eingabe == "":
+            return standardwert                     # nur Enter -> Standardwert
+        try:
+            zahl = float(eingabe.replace(",", "."))  # "2,5" -> 2.5
+        except ValueError:
+            print("  Das ist keine Zahl. Bitte noch einmal.")
+            continue
+        if zahl <= 0:
+            print("  Bitte eine Zahl grösser als 0 eingeben.")
+            continue
+        return zahl
+
+
+print("Mathematisches Pendel – bitte Werte eingeben")
+MASSE = frage_zahl("Masse m der Punktmasse", MASSE_STANDARD, "kg")
+LAENGE = frage_zahl("Pendellänge l", LAENGE_STANDARD, "m")
+print(f"Gerechnet wird mit m = {MASSE:g} kg, l = {LAENGE:g} m, g = {G:g} m/s²")
+print()
+
+
+# =============================================================================
+#  SCHRITT 1: Grundgrössen aus der Kleinwinkelnäherung
+# =============================================================================
+
+omega = np.sqrt(G / LAENGE)            # Kreisfrequenz omega = sqrt(g/l) in 1/s
+T0 = 2 * np.pi * np.sqrt(LAENGE / G)   # Periodendauer der Näherung in s
+
+# Text mit den gewählten Werten, der als Titel über beiden Grafiken steht
+PARAMETER_TEXT = rf"Pendel mit $m$ = {MASSE:g} kg und $l$ = {LAENGE:g} m"
+
+
+# =============================================================================
+#  SCHRITT 2: Die Pendelgleichung als System erster Ordnung
+# =============================================================================
+# Herleitung über die Kräfte (Newton: Masse mal Beschleunigung = Kraft):
+#
+#   Rückstellkraft entlang der Kreisbahn:   F = -m * g * sin(theta)
+#   Bahnbeschleunigung der Punktmasse:      a = l * theta''
+#   Newton:                         m * l * theta'' = -m * g * sin(theta)
+#
+# Teilt man durch m * l, kürzt sich die Masse heraus – und zwar für JEDEN
+# Winkel, auch für grosse, denn sin(theta) steht auf beiden Seiten nicht im
+# Weg: m kommt links und rechts genau einmal als Faktor vor.
+#
+#                                    theta'' = -(g/l) * sin(theta)
+#
+# Im Code rechnen wir trotzdem mit Kraft und Masse, damit man sieht, wo m
+# vorkommt. Ändert man m, bleibt das Ergebnis exakt gleich.
+#
+# solve_ivp kann nur Gleichungen mit ERSTEN Ableitungen lösen. Deshalb wird
+# die Gleichung zweiter Ordnung in zwei Gleichungen erster Ordnung aufgeteilt:
+#
+#     theta'      = theta_dot                    (Winkel ändert sich mit theta_dot)
+#     theta_dot'  = F / (m * l)                  (das ist die Pendelgleichung)
+#
+# Der "Zustand" des Pendels zu jedem Zeitpunkt besteht also aus zwei Zahlen:
+#     zustand = [theta, theta_dot]
+#
+# Die folgende Funktion bekommt die Zeit t und den aktuellen Zustand und gibt
+# zurück, wie schnell sich die beiden Grössen gerade ändern.
+
+def pendel_gleichung(t, zustand):
+    theta, theta_dot = zustand                     # Zustand in seine zwei Teile zerlegen
+    rueckstellkraft = -MASSE * G * np.sin(theta)   # Kraft F in N
+    d_theta = theta_dot                            # Ableitung des Winkels
+    d_theta_dot = rueckstellkraft / (MASSE * LAENGE)  # Ableitung der Winkelgeschwindigkeit
+    return [d_theta, d_theta_dot]
+
+
+# =============================================================================
+#  SCHRITT 3: Hilfsfunktion zum Lösen der Gleichung
+# =============================================================================
+# Genauigkeit: rtol und atol sind die erlaubten Fehler pro Rechenschritt
+# (relativ und absolut). Sehr kleine Werte = sehr genaue Lösung.
+# "DOP853" ist ein Runge-Kutta-Verfahren 8. Ordnung, das sich für hohe
+# Genauigkeit besonders gut eignet.
+
+RTOL = 1e-11
+ATOL = 1e-12
+
+
+def simuliere(theta0_grad, t_ende, t_punkte=None, ereignisse=None):
+    """Löst die Pendelgleichung für den Startwinkel theta0_grad (in Grad)
+    von t = 0 bis t = t_ende (in s). Das Pendel startet in Ruhe."""
+    theta0 = np.radians(theta0_grad)   # solve_ivp rechnet im Bogenmass
+    startzustand = [theta0, 0.0]       # [Startwinkel, Startgeschwindigkeit = 0]
+    return solve_ivp(
+        pendel_gleichung,              # welche Gleichung
+        (0.0, t_ende),                 # von wann bis wann
+        startzustand,                  # Anfangsbedingungen
+        method="DOP853",               # Lösungsverfahren
+        t_eval=t_punkte,               # Zeitpunkte, zu denen wir Werte wollen
+        events=ereignisse,             # Ereignisse, die erkannt werden sollen
+        rtol=RTOL,
+        atol=ATOL,
+    )
+
+
+# =============================================================================
+#  SCHRITT 4: Periodendauer aus der Simulation bestimmen
+# =============================================================================
+# Idee: Wir lassen solve_ivp die Zeitpunkte suchen, an denen das Pendel durch
+# die Ruhelage (theta = 0) geht, und zwar immer in derselben Richtung
+# (von positiven zu negativen Winkeln). Die Zeit zwischen zwei solchen
+# Durchgängen ist genau eine Periodendauer T.
+#
+# solve_ivp nennt so etwas ein "Ereignis" (event): eine Funktion, deren
+# Nullstellen gesucht werden. Hier ist das einfach der Winkel theta selbst.
+
+def nulldurchgang(t, zustand):
+    return zustand[0]              # = theta; Ereignis, wenn theta = 0
+
+
+nulldurchgang.direction = -1       # nur Durchgänge von + nach - zählen
+
+
+def periodendauer_simulation(theta0_grad):
+    """Gibt die Periodendauer T (in s) für den Startwinkel theta0_grad zurück."""
+    # Wir rechnen sicherheitshalber 5 * T0 lang. Das reicht für Startwinkel
+    # bis weit über 90° (bei 90° ist T nur etwa 1.18 * T0).
+    loesung = simuliere(theta0_grad, 5 * T0, ereignisse=nulldurchgang)
+    durchgaenge = loesung.t_events[0]          # Zeitpunkte der Nulldurchgänge
+    return durchgaenge[1] - durchgaenge[0]     # Abstand = eine Periode
+
+
+# =============================================================================
+#  SCHRITT 5: Exakte Periodendauer (nur zur Kontrolle)
+# =============================================================================
+# Für das Pendel gibt es eine exakte Formel mit dem vollständigen
+# elliptischen Integral erster Art K(m):
+#
+#     T = 4 * sqrt(l/g) * K(m)      mit   m = sin²(theta0 / 2)
+#
+# Achtung: scipy.special.ellipk erwartet genau dieses m (nicht k = sin(theta0/2)).
+# Damit prüfen wir, ob die Simulation richtig rechnet.
+
+def periodendauer_exakt(theta0_grad):
+    m = np.sin(np.radians(theta0_grad) / 2) ** 2
+    return 4 * np.sqrt(LAENGE / G) * ellipk(m)
+
+
+# =============================================================================
+#  SCHRITT 6: GRAFIK 1 – Zeitverlauf theta(t) für mehrere Startwinkel
+# =============================================================================
+
+print("Berechne Grafik 1 (Zeitverlauf) ...")
+
+t_ende = ANZAHL_SCHWINGUNGEN * T0
+t = np.linspace(0, t_ende, 2000)   # 2000 Zeitpunkte -> glatte Kurven
+
+anzahl = len(STARTWINKEL_ZEITVERLAUF)
+fig1, achsen = plt.subplots(
+    anzahl, 1,                     # "anzahl" Grafiken untereinander, 1 Spalte
+    figsize=(8, 2.6 * anzahl),     # Breite, Höhe in Zoll
+    sharex=True,                   # alle teilen sich die Zeitachse
+)
+achsen = np.atleast_1d(achsen)     # damit es auch mit nur einem Winkel klappt
+
+for ax, theta0_grad in zip(achsen, STARTWINKEL_ZEITVERLAUF):
+    # a) Numerische Lösung der echten Gleichung
+    loesung = simuliere(theta0_grad, t_ende, t_punkte=t)
+    theta_sim_grad = np.degrees(loesung.y[0])   # y[0] = theta, y[1] = theta_dot
+
+    # b) Kleinwinkelnäherung theta(t) = theta0 * cos(omega * t)
+    theta_naeh_grad = theta0_grad * np.cos(omega * t)
+
+    # c) Zeichnen: zuerst die Näherung (gestrichelt), dann die Simulation
+    ax.plot(t, theta_naeh_grad, color=FARBE_NAEHERUNG, linestyle="--",
+            label=r"Kleinwinkelnäherung $\theta_0 \cos(\omega t)$")
+    ax.plot(t, theta_sim_grad, color=FARBE_SIMULATION,
+            label="Simulation (exakte Gleichung)")
+
+    # Beschriftung des Startwinkels in der Ecke jeder kleinen Grafik
+    ax.text(0.99, 0.95, rf"$\theta_0$ = {theta0_grad}°", transform=ax.transAxes,
+            ha="right", va="top", fontweight="bold", color=FARBE_HERVORHEBUNG,
+            bbox=dict(facecolor="white", edgecolor="none", alpha=0.85))
+
+    ax.set_ylabel("Auslenkung θ in °")
+    ax.set_ylim(-1.3 * theta0_grad, 1.3 * theta0_grad)
+    ax.axhline(0, color="black", linewidth=0.8)   # Nulllinie
+
+achsen[-1].set_xlabel("Zeit t in s")
+achsen[-1].set_xlim(0, t_ende)
+
+# Eine gemeinsame Legende oberhalb der obersten Grafik
+achsen[0].legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
+                 frameon=False, borderaxespad=0)
+
+fig1.suptitle(PARAMETER_TEXT)                       # Titel mit m und l
+fig1.tight_layout()
+fig1.align_ylabels(achsen)
+fig1.canvas.manager.set_window_title("pendel_zeitverlauf")   # Name des Fensters
+
+
+# =============================================================================
+#  SCHRITT 7: GRAFIK 2 – Periodendauer in Abhängigkeit vom Startwinkel
+# =============================================================================
+
+print("Berechne Grafik 2 (Periodendauer) ...")
+
+# Liste aller Startwinkel, z. B. 1°, 2°, ..., 90°
+winkel = np.arange(WINKEL_MIN, WINKEL_MAX + WINKEL_SCHRITT / 2, WINKEL_SCHRITT)
+
+# Für jeden Startwinkel eine eigene Simulation durchführen
+T_sim = np.array([periodendauer_simulation(w) for w in winkel])
+
+# Abweichung von T0 in Prozent: wie viel länger ist die echte Periode?
+abweichung_prozent = (T_sim - T0) / T0 * 100
+
+fig2, (ax_oben, ax_unten) = plt.subplots(
+    2, 1, figsize=(8, 8), sharex=True,
+    gridspec_kw={"height_ratios": [1, 1]},
+)
+
+for ax in (ax_oben, ax_unten):
+    # Gültigkeitsbereich der Kleinwinkelnäherung leicht rot hinterlegen
+    ax.axvspan(0, GUELTIGKEITSGRENZE, color=FARBE_HERVORHEBUNG, alpha=0.12,
+               linewidth=0)
+    ax.axvline(GUELTIGKEITSGRENZE, color=FARBE_HERVORHEBUNG, linewidth=1.2,
+               linestyle=":")
+
+# --- obere Grafik: Periodendauer ---
+ax_oben.plot(winkel, T_sim, color=FARBE_SIMULATION,
+             label="Simulation (exakte Gleichung)")
+ax_oben.axhline(T0, color=FARBE_NAEHERUNG, linestyle="--",
+                label=rf"Kleinwinkelnäherung $T_0$ = {T0:.4f} s")
+ax_oben.set_ylabel("Periodendauer T in s")
+ax_oben.legend(loc="upper left", frameon=False)
+
+# --- untere Grafik: Abweichung in Prozent ---
+ax_unten.plot(winkel, abweichung_prozent, color=FARBE_SIMULATION)
+ax_unten.set_ylabel(r"Abweichung $(T - T_0)/T_0$ in %")
+ax_unten.set_xlabel(r"Startwinkel $\theta_0$ in °")
+ax_unten.set_xlim(0, WINKEL_MAX)
+ax_unten.set_ylim(bottom=0)
+
+# Beschriftung des hinterlegten Bereichs (rechts neben der gepunkteten Linie)
+ax_unten.text(GUELTIGKEITSGRENZE + 1, 0.95,
+              rf"← Kleinwinkelbereich ($\theta_0$ ≤ {GUELTIGKEITSGRENZE}°)",
+              transform=ax_unten.get_xaxis_transform(), ha="left", va="top",
+              color=FARBE_HERVORHEBUNG)
+
+# Wert an der Gültigkeitsgrenze und am grössten Winkel markieren.
+# Beim grössten Winkel steht die Zahl links vom Punkt, sonst rechts davon.
+for w_markiert in [GUELTIGKEITSGRENZE, winkel[-1]]:
+    if WINKEL_MIN <= w_markiert <= WINKEL_MAX:
+        a = np.interp(w_markiert, winkel, abweichung_prozent)
+        ax_unten.plot(w_markiert, a, "o", color=FARBE_HERVORHEBUNG, markersize=7,
+                      zorder=5)
+        rechts = w_markiert < WINKEL_MAX
+        ax_unten.annotate(f"{a:.2f} %", (w_markiert, a),
+                          xytext=(10 if rechts else -10, 10),
+                          textcoords="offset points",
+                          ha="left" if rechts else "right",
+                          color=FARBE_HERVORHEBUNG, fontweight="bold")
+
+fig2.suptitle(PARAMETER_TEXT)                       # Titel mit m und l
+fig2.tight_layout()
+fig2.align_ylabels([ax_oben, ax_unten])
+fig2.canvas.manager.set_window_title("pendel_periodendauer")   # Name des Fensters
+
+
+# =============================================================================
+#  SCHRITT 8: Kontrolle mit der exakten Formel und Tabelle ausgeben
+# =============================================================================
+
+print()
+print(f"Kreisfrequenz omega = {omega:.5f} 1/s,   T0 = {T0:.6f} s")
+print()
+print("  θ0    T Simulation   T exakt (ellipk)  Unterschied   T länger als T0")
+print("  ----  -------------  ----------------  ------------  ---------------")
+for w in TABELLEN_WINKEL:
+    T_s = periodendauer_simulation(w)
+    T_e = periodendauer_exakt(w)
+    rel_fehler = abs(T_s - T_e) / T_e * 100   # Sim. vs. exakt in Prozent
+    laenger = (T_s - T0) / T0 * 100           # Abweichung von T0 in Prozent
+    print(f"  {w:>3}°  {T_s:11.8f} s  {T_e:14.8f} s  {rel_fehler:10.1e} %"
+          f"  {laenger:13.4f} %")
+print()
+print("Fertig. Die Grafiken sind in eigenen Fenstern geöffnet.")
+print("Speichern: im Grafikfenster auf das Disketten-Symbol klicken (PNG oder PDF).")
+print("Das Programm endet, sobald alle Grafikfenster geschlossen sind.")
+
+# Alle Grafiken in Fenstern öffnen
+plt.show()
