@@ -51,8 +51,9 @@ Die Winkelgeschwindigkeit (die Ableitung von θ nach der Zeit) heisst `theta_dot
 ### Fenster und Scrollen
 
 Die Grafiken behalten immer ihre eingestellte Grösse (siehe `GRAFIK_BREITE_CM`,
-`HOEHE_PRO_ZEITGRAFIK_CM` und `HOEHE_PERIODENGRAFIK_CM`). Macht man ein Fenster kleiner, wird
-die Grafik nicht zusammengedrückt, sondern es erscheinen Bildlaufleisten:
+`HOEHE_PRO_ZEITGRAFIK_CM`, `HOEHE_PRO_PERIODENGRAFIK_CM` und `ABSTAND_ZWISCHEN_GRAFIKEN_CM`).
+Macht man ein Fenster kleiner, wird die Grafik nicht zusammengedrückt, sondern es erscheinen
+Bildlaufleisten:
 
 - **Mausrad:** nach oben/unten scrollen
 - **Umschalttaste + Mausrad:** nach links/rechts scrollen
@@ -60,6 +61,23 @@ die Grafik nicht zusammengedrückt, sondern es erscheinen Bildlaufleisten:
 
 Die Fenster sind mit `tkinter` gebaut, das fest zu Python gehört. Es muss also nichts
 zusätzlich installiert werden.
+
+Jeder einzelne Graph hat seine eigene Überschrift, Legende und Achsenbeschriftung, und zwischen
+den Graphen ist genügend Abstand. So kann man jeden Graphen für sich allein ausschneiden oder
+per Screenshot verwenden.
+
+### Bildqualität
+
+- **Im Fenster:** Das Programm zeichnet in der vollen Auflösung des Bildschirms. Auf einem
+  4K-Bildschirm mit 150 % Skalierung sind das 144 Pixel pro Zoll. Früher hat Windows ein
+  kleineres Bild nachträglich vergrössert, deshalb war es unscharf.
+- **Screenshots** können nie schärfer sein als der Bildschirm. Wer für Screenshots mehr Pixel
+  braucht, stellt `ANZEIGE_ZOOM` z. B. auf 2: Dann wird alles doppelt so gross und doppelt so
+  fein gezeichnet. Man scrollt dann einfach mehr.
+- **Beste Qualität:** über das Disketten-Symbol speichern. Als **PDF** ist die Grafik eine
+  Vektorgrafik und bei jeder Vergrösserung gestochen scharf. Für LaTeX ist das die beste Wahl.
+  Als **PNG** wird mit der Auflösung `DPI` gespeichert. Die Einstellung `DPI` gilt nur hier,
+  nicht für das Fenster und nicht für Screenshots.
 
 Benötigt werden nur Python sowie die Pakete `numpy`, `matplotlib` und `scipy`.
 
@@ -114,15 +132,17 @@ Ganz oben in `pendel_simulation.py` steht der Abschnitt **EINSTELLUNGEN**. Dort 
 | `TABELLEN_WINKEL` | Winkel für die Tabelle im Terminal | 1, 5, 10, 30, 60, 90 |
 | `FARBE_SIMULATION`, `FARBE_NAEHERUNG`, `FARBE_HERVORHEBUNG` | Farben für Simulation, Näherung und Hervorhebungen (als Hex-Code, z. B. `"#E62222"`) | |
 | `GRAFIK_BREITE_CM` | Breite beider Grafiken in cm | 20 |
-| `HOEHE_PRO_ZEITGRAFIK_CM` | Höhe **jeder** kleinen Grafik in Grafik 1, in cm | 6.5 |
-| `HOEHE_PERIODENGRAFIK_CM` | Gesamthöhe von Grafik 2 in cm | 20 |
+| `HOEHE_PRO_ZEITGRAFIK_CM` | Höhe **jedes** Graphen in Grafik 1 (inkl. Legende und Beschriftung), in cm | 8 |
+| `HOEHE_PRO_PERIODENGRAFIK_CM` | Höhe **jedes** der beiden Graphen in Grafik 2, in cm | 11 |
+| `ABSTAND_ZWISCHEN_GRAFIKEN_CM` | leerer Abstand zwischen zwei Graphen, in cm | 2 |
+| `ANZEIGE_ZOOM` | Vergrösserung im Fenster (z. B. 2 für schärfere Screenshots) | 1 |
 | `SCHRIFTGROESSE`, `LINIENBREITE` | Aussehen der Grafiken | 15, 2.5 |
-| `DPI` | Auflösung beim Speichern als PNG | 600 |
+| `DPI` | Auflösung beim Speichern als PNG (nicht für die Anzeige) | 900 |
 
 Alle Winkel werden in **Grad** angegeben. Nach einer Änderung einfach speichern und erneut auf
 Run klicken.
 
-Die gewählten Werte für m und l stehen als Titel über beiden Grafiken.
+Die gewählten Werte für m und l stehen in der Überschrift jedes Graphen.
 
 ## Welche Rolle spielt die Masse?
 
@@ -195,9 +215,9 @@ Der Abstand zwischen zwei solchen Durchgängen ist genau eine Periodendauer T.
 
 ### Grafik 1: `pendel_zeitverlauf`
 
-Eine kleine Grafik pro Startwinkel, untereinander. Jeweils gezeigt ist die Auslenkung θ über
-der Zeit, so viele Schwingungen lang wie `ANZAHL_SCHWINGUNGEN` angibt. Darüber steht die
-Legende:
+Ein Graph pro Startwinkel, untereinander. Jeweils gezeigt ist die Auslenkung θ über der Zeit,
+so viele Schwingungen lang wie `ANZAHL_SCHWINGUNGEN` angibt. Über jedem Graphen stehen eine
+Überschrift (Startwinkel, m und l) und die Legende, darunter die Zeitachse mit Beschriftung:
 
 - **durchgezogen** (`FARBE_SIMULATION`): Simulation der exakten Gleichung,
 - **gestrichelt** (`FARBE_NAEHERUNG`): Kleinwinkelnäherung θ₀ · cos(ω·t).
@@ -212,9 +232,12 @@ gegenphasig. Die Amplitude bleibt dabei gleich, weil keine Reibung eingerechnet 
 
 - **Oben:** Periodendauer T in Abhängigkeit vom Startwinkel θ₀. Die durchgezogene Kurve ist
   die Simulation, die gestrichelte waagrechte Linie ist T₀ aus der Kleinwinkelnäherung (für
-  alle Winkel gleich). Die Legende steht oberhalb der Grafik, damit sie keine Kurve verdeckt.
+  alle Winkel gleich). Überschrift und Legende stehen oberhalb des Graphen, damit sie keine
+  Kurve verdecken.
 - **Unten:** Um wie viel Prozent die echte Periodendauer länger ist als T₀,
-  also (T − T₀)/T₀ · 100 %.
+  also (T − T₀)/T₀ · 100 %. Dieser Wert hängt weder von der Masse noch von der Länge ab.
+
+Beide Graphen haben ihre eigene Beschriftung der Winkelachse.
 
 Der Bereich bis 10°, in dem die Kleinwinkelnäherung gelten soll, ist in `FARBE_HERVORHEBUNG`
 leicht hinterlegt. Dort ist

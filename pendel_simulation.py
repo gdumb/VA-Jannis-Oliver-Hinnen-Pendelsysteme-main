@@ -65,14 +65,24 @@ FARBE_HERVORHEBUNG = "#1C1C1CFF"
 
 # Grösse der Grafiken in cm. Die Grafiken behalten diese Grösse immer; ist
 # das Fenster kleiner, erscheinen Bildlaufleisten zum Scrollen.
+# Jeder einzelne Graph hat seine eigene Legende und Achsenbeschriftung, damit
+# man ihn für sich allein (z. B. per Screenshot) verwenden kann.
 GRAFIK_BREITE_CM = 20             # Breite beider Grafiken
-HOEHE_PRO_ZEITGRAFIK_CM = 6.5     # Höhe JEDER kleinen Grafik in Grafik 1 (Zeitverlauf)
-HOEHE_PERIODENGRAFIK_CM = 20      # Gesamthöhe von Grafik 2 (Periodendauer)
+HOEHE_PRO_ZEITGRAFIK_CM = 8       # Höhe JEDES Graphen in Grafik 1 (Zeitverlauf),
+                                  # inklusive Legende und Achsenbeschriftung
+HOEHE_PRO_PERIODENGRAFIK_CM = 11  # Höhe JEDES der beiden Graphen in Grafik 2
+ABSTAND_ZWISCHEN_GRAFIKEN_CM = 2  # leerer Abstand zwischen zwei Graphen
+
+# Vergrösserung der Anzeige im Fenster (1 = Originalgrösse in cm).
+# Mit 2 wird alles doppelt so gross und doppelt so fein gezeichnet; das hilft,
+# wenn Sie Screenshots machen. Die Qualität beim Speichern hängt davon nicht ab.
+ANZEIGE_ZOOM = 1
 
 # Darstellung
 SCHRIFTGROESSE = 15     # Grundschriftgrösse in Punkt
 LINIENBREITE = 2.5      # Linienbreite der Kurven
 DPI = 900               # Auflösung, wenn Sie eine Grafik als PNG speichern
+                        # (gilt NICHT für die Anzeige im Fenster und für Screenshots)
 
 
 # =============================================================================
@@ -84,6 +94,8 @@ DPI = 900               # Auflösung, wenn Sie eine Grafik als PNG speichern
 #              und ellipk (elliptisches Integral, nur zur Kontrolle)
 # tkinter    : Fenster mit Bildlaufleisten (gehört fest zu Python dazu)
 
+import ctypes
+import sys
 import tkinter as tk
 
 import numpy as np
@@ -136,6 +148,9 @@ matplotlib.rcParams.update({
     "grid.alpha": 0.3,
     # Diese drei Einstellungen gelten, wenn Sie eine Grafik im Fenster über
     # das Disketten-Symbol speichern:
+    # Anzeige im Fenster: Windows rechnet bei 100 % Skalierung mit 96 Pixeln
+    # pro Zoll. So erscheint 1 cm der Grafik auf dem Bildschirm etwa 1 cm gross.
+    "figure.dpi": 96 * ANZEIGE_ZOOM,
     "savefig.dpi": DPI,                   # PNG mit der oben eingestellten Auflösung
     "savefig.bbox": "tight",              # keinen unnötigen weissen Rand
     "pdf.fonttype": 42,                   # Schrift im PDF als echte Schrift einbetten
@@ -179,8 +194,6 @@ print()
 omega = np.sqrt(G / LAENGE)            # Kreisfrequenz omega = sqrt(g/l) in 1/s
 T0 = 2 * np.pi * np.sqrt(LAENGE / G)   # Periodendauer der Näherung in s
 
-# Text mit den gewählten Werten, der als Titel über beiden Grafiken steht
-PARAMETER_TEXT = rf"Pendel mit $m$ = {MASSE:g} kg und $l$ = {LAENGE:g} m"
 
 
 # =============================================================================
@@ -304,8 +317,14 @@ t = np.linspace(0, t_ende, 2000)   # 2000 Zeitpunkte -> glatte Kurven
 
 CM = 1 / 2.54                      # matplotlib rechnet in Zoll: 1 cm = 1/2.54 Zoll
 
+# Abstand zwischen den Graphen: tight_layout erwartet ihn als Vielfaches der
+# Schriftgrösse. 1 cm = 72/2.54 Punkt, geteilt durch die Schriftgrösse in Punkt.
+ABSTAND = ABSTAND_ZWISCHEN_GRAFIKEN_CM * CM * 72 / SCHRIFTGROESSE
+
 anzahl = len(STARTWINKEL_ZEITVERLAUF)
-fig1 = Figure(figsize=(GRAFIK_BREITE_CM * CM, HOEHE_PRO_ZEITGRAFIK_CM * anzahl * CM))
+gesamthoehe_1 = (HOEHE_PRO_ZEITGRAFIK_CM * anzahl
+                 + ABSTAND_ZWISCHEN_GRAFIKEN_CM * (anzahl - 1))
+fig1 = Figure(figsize=(GRAFIK_BREITE_CM * CM, gesamthoehe_1 * CM))
 achsen = fig1.subplots(
     anzahl, 1,                     # "anzahl" Grafiken untereinander, 1 Spalte
     sharex=True,                   # alle teilen sich die Zeitachse
@@ -326,24 +345,25 @@ for ax, theta0_grad in zip(achsen, STARTWINKEL_ZEITVERLAUF):
     ax.plot(t, theta_sim_grad, color=FARBE_SIMULATION,
             label="Simulation (exakte Gleichung)")
 
-    # Beschriftung des Startwinkels in der Ecke jeder kleinen Grafik
-    ax.text(0.99, 0.95, rf"$\theta_0$ = {theta0_grad}°", transform=ax.transAxes,
-            ha="right", va="top", fontweight="bold", color=FARBE_HERVORHEBUNG,
-            bbox=dict(facecolor="white", edgecolor="none", alpha=0.85))
+    # Legende oberhalb JEDES Graphen, mit dem Startwinkel als Überschrift.
+    # So ist jeder Graph auch allein (als Screenshot) verständlich.
+    legende = ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
+                        frameon=False, borderaxespad=0, alignment="left",
+                        title=rf"Startwinkel $\theta_0$ = {theta0_grad}°   "
+                              rf"($m$ = {MASSE:g} kg, $l$ = {LAENGE:g} m)",
+                        title_fontproperties={"weight": "bold",
+                                              "size": SCHRIFTGROESSE})
+    legende.get_title().set_color(FARBE_HERVORHEBUNG)
 
+    # Achsenbeschriftung unter JEDEM Graphen
     ax.set_ylabel(r"Auslenkung $\theta$ in °")
+    ax.set_xlabel(r"Zeit $t$ in s")
+    ax.tick_params(labelbottom=True)    # Zahlen an der Zeitachse bei jedem Graphen
+    ax.set_xlim(0, t_ende)
     ax.set_ylim(-1.3 * theta0_grad, 1.3 * theta0_grad)
     ax.axhline(0, color="black", linewidth=0.8)   # Nulllinie
 
-achsen[-1].set_xlabel(r"Zeit $t$ in s")
-achsen[-1].set_xlim(0, t_ende)
-
-# Eine gemeinsame Legende oberhalb der obersten Grafik
-achsen[0].legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
-                 frameon=False, borderaxespad=0)
-
-fig1.suptitle(PARAMETER_TEXT)                       # Titel mit m und l
-fig1.tight_layout()
+fig1.tight_layout(h_pad=ABSTAND)
 fig1.align_ylabels(achsen)
 
 
@@ -362,11 +382,12 @@ T_sim = np.array([periodendauer_simulation(w) for w in winkel])
 # Abweichung von T0 in Prozent: wie viel länger ist die echte Periode?
 abweichung_prozent = (T_sim - T0) / T0 * 100
 
-fig2 = Figure(figsize=(GRAFIK_BREITE_CM * CM, HOEHE_PERIODENGRAFIK_CM * CM))
+gesamthoehe_2 = 2 * HOEHE_PRO_PERIODENGRAFIK_CM + ABSTAND_ZWISCHEN_GRAFIKEN_CM
+fig2 = Figure(figsize=(GRAFIK_BREITE_CM * CM, gesamthoehe_2 * CM))
 ax_oben, ax_unten = fig2.subplots(2, 1, sharex=True)
 
 for ax in (ax_oben, ax_unten):
-    # Gültigkeitsbereich der Kleinwinkelnäherung leicht rot hinterlegen
+    # Gültigkeitsbereich der Kleinwinkelnäherung leicht farbig hinterlegen
     ax.axvspan(0, GUELTIGKEITSGRENZE, color=FARBE_HERVORHEBUNG, alpha=0.12,
                linewidth=0)
     ax.axvline(GUELTIGKEITSGRENZE, color=FARBE_HERVORHEBUNG, linewidth=1.2,
@@ -378,17 +399,27 @@ ax_oben.plot(winkel, T_sim, color=FARBE_SIMULATION,
 ax_oben.axhline(T0, color=FARBE_NAEHERUNG, linestyle="--",
                 label=rf"Kleinwinkelnäherung $T_0$ = {T0:.4f} s")
 ax_oben.set_ylabel(r"Periodendauer $T$ in s")
+ax_oben.set_xlabel(r"Startwinkel $\theta_0$ in °")   # Beschriftung auch unter dem oberen Graphen
+ax_oben.tick_params(labelbottom=True)                 # Zahlen an der x-Achse anzeigen
 
-# Legende oberhalb der oberen Grafik (nicht im Graphen), Einträge nebeneinander
-ax_oben.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
-               frameon=False, borderaxespad=0)
+# Legende oberhalb der oberen Grafik (nicht im Graphen), Einträge nebeneinander,
+# mit einer Überschrift, damit der Graph auch allein verständlich ist
+legende = ax_oben.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
+                         frameon=False, borderaxespad=0, alignment="left",
+                         title=rf"Periodendauer in Abhängigkeit vom Startwinkel   "
+                               rf"($m$ = {MASSE:g} kg, $l$ = {LAENGE:g} m)",
+                         title_fontproperties={"weight": "bold",
+                                               "size": SCHRIFTGROESSE})
+legende.get_title().set_color(FARBE_HERVORHEBUNG)
 
 # --- untere Grafik: Abweichung in Prozent ---
 ax_unten.plot(winkel, abweichung_prozent, color=FARBE_SIMULATION)
 ax_unten.set_ylabel(r"Abweichung $(T - T_0)/T_0$ in %")
 ax_unten.set_xlabel(r"Startwinkel $\theta_0$ in °")
 ax_unten.set_xlim(0, WINKEL_MAX)
-ax_unten.set_ylim(bottom=0)
+ax_unten.set_ylim(0, 1.15 * abweichung_prozent.max())   # oben etwas Platz für die Beschriftung
+ax_unten.set_title(r"Abweichung der Periodendauer von $T_0$ (gilt für jede Masse und Länge)",
+                   loc="left", fontweight="bold", color=FARBE_HERVORHEBUNG, pad=12)
 
 # Beschriftung des hinterlegten Bereichs (rechts neben der gepunkteten Linie)
 ax_unten.text(GUELTIGKEITSGRENZE + 1, 0.95,
@@ -410,8 +441,7 @@ for w_markiert in [GUELTIGKEITSGRENZE, winkel[-1]]:
                           ha="left" if rechts else "right",
                           color=FARBE_HERVORHEBUNG, fontweight="bold")
 
-fig2.suptitle(PARAMETER_TEXT)                       # Titel mit m und l
-fig2.tight_layout()
+fig2.tight_layout(h_pad=ABSTAND)
 fig2.align_ylabels([ax_oben, ax_unten])
 
 
@@ -442,6 +472,12 @@ print()
 # eigene Fenster (mit tkinter): Die Grafik behält immer ihre eingestellte
 # Grösse, und wenn das Fenster kleiner ist, kann man scrollen.
 #
+# Scharfe Darstellung: Windows vergrössert Programme auf Bildschirmen mit
+# Skalierung (z. B. 150 %) normalerweise nachträglich. Das Bild wird dabei
+# unscharf. Mit SetProcessDpiAwareness sagen wir Windows, dass unser Programm
+# selbst in der vollen Auflösung des Bildschirms zeichnet. matplotlib erkennt
+# dann die Skalierung und zeichnet die Grafik mit entsprechend mehr Pixeln.
+#
 # Aufbau eines Fensters:
 #   - eine "Leinwand" (tk.Canvas), die scrollen kann
 #   - darauf die matplotlib-Grafik in voller Grösse
@@ -451,6 +487,13 @@ print()
 def zeige_in_fenstern(grafiken):
     """Öffnet jede Grafik in einem eigenen, scrollbaren Fenster.
     grafiken ist eine Liste aus Paaren (Fenstertitel, Figur)."""
+
+    # Windows mitteilen, dass wir selbst scharf zeichnen (nur unter Windows)
+    if sys.platform == "win32":
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass                        # ältere Windows-Versionen: einfach weiter
 
     # Ein unsichtbares Hauptfenster hält alle sichtbaren Fenster zusammen.
     hauptfenster = tk.Tk()
@@ -473,21 +516,17 @@ def zeige_in_fenstern(grafiken):
         fenster.bind("<KeyPress-q>", lambda e, f=fenster: schliessen(f))
         fenster.bind("<Control-w>", lambda e, f=fenster: schliessen(f))
 
-        # Grösse der Grafik in Bildschirmpunkten (Pixeln)
-        breite, hoehe = (int(round(wert)) for wert in figur.bbox.size)
-
         # Werkzeugleiste unten, darüber der scrollbare Bereich
         bereich = tk.Frame(fenster)
         leinwand = tk.Canvas(bereich, highlightthickness=0, background="white")
         leiste_y = tk.Scrollbar(bereich, orient="vertical", command=leinwand.yview)
         leiste_x = tk.Scrollbar(bereich, orient="horizontal", command=leinwand.xview)
-        leinwand.configure(yscrollcommand=leiste_y.set, xscrollcommand=leiste_x.set,
-                           scrollregion=(0, 0, breite, hoehe))
+        leinwand.configure(yscrollcommand=leiste_y.set, xscrollcommand=leiste_x.set)
 
         # Die matplotlib-Grafik in voller Grösse auf die Leinwand legen
         grafik = FigureCanvasTkAgg(figur, master=leinwand)
-        leinwand.create_window(0, 0, window=grafik.get_tk_widget(), anchor="nw",
-                               width=breite, height=hoehe)
+        grafik_widget = grafik.get_tk_widget()
+        leinwand.create_window(0, 0, window=grafik_widget, anchor="nw")
         grafik.draw()
 
         werkzeuge = NavigationToolbar2Tk(grafik, fenster, pack_toolbar=False)
@@ -504,6 +543,15 @@ def zeige_in_fenstern(grafiken):
                      l.yview_scroll(int(-e.delta / 120), "units"))
         fenster.bind("<Shift-MouseWheel>", lambda e, l=leinwand:
                      l.xview_scroll(int(-e.delta / 120), "units"))
+
+        # Fenster einmal anzeigen. Dabei passt matplotlib die Grafik an die
+        # Bildschirm-Skalierung an (z. B. 1.5-mal so viele Pixel bei 150 %).
+        fenster.update()
+
+        # Grösse der Grafik in Bildschirmpixeln -> so weit kann man scrollen
+        breite = grafik_widget.winfo_reqwidth()
+        hoehe = grafik_widget.winfo_reqheight()
+        leinwand.configure(scrollregion=(0, 0, breite, hoehe))
 
         # Startgrösse: ganze Grafik, aber höchstens 90 % des Bildschirms
         fenster_breite = min(breite + 25, int(0.9 * fenster.winfo_screenwidth()))
