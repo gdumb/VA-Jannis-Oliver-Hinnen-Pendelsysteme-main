@@ -66,6 +66,20 @@ Jeder einzelne Graph hat seine eigene Überschrift, Legende und Achsenbeschriftu
 den Graphen ist genügend Abstand. So kann man jeden Graphen für sich allein ausschneiden oder
 per Screenshot verwenden.
 
+### Rahmen
+
+Um jeden Graphen (mit Überschrift, Legende und Beschriftung) ist ein dünner Rahmen gezeichnet:
+
+- Innerhalb einer Grafik sind **alle Rahmen genau gleich gross**.
+- In beiden Grafiken sind die Rahmen **gleich breit**. Die Höhe hängt von
+  `HOEHE_PRO_ZEITGRAFIK_CM` bzw. `HOEHE_PRO_PERIODENGRAFIK_CM` ab. Stellen Sie beide auf
+  denselben Wert, wenn alle Rahmen identisch sein sollen.
+- Überschrift und Legende beginnen immer am linken Innenrand des Rahmens.
+
+Für gleichmässige Screenshots einfach entlang des Rahmens ausschneiden. Die Rahmen werden auch
+beim Speichern als PNG oder PDF mitgespeichert. Wer sie nicht möchte, setzt
+`RAHMEN_ANZEIGEN = False`.
+
 ### Bildqualität
 
 - **Im Fenster:** Das Programm zeichnet in der vollen Auflösung des Bildschirms. Auf einem
@@ -134,7 +148,11 @@ Ganz oben in `pendel_simulation.py` steht der Abschnitt **EINSTELLUNGEN**. Dort 
 | `GRAFIK_BREITE_CM` | Breite beider Grafiken in cm | 20 |
 | `HOEHE_PRO_ZEITGRAFIK_CM` | Höhe **jedes** Graphen in Grafik 1 (inkl. Legende und Beschriftung), in cm | 8 |
 | `HOEHE_PRO_PERIODENGRAFIK_CM` | Höhe **jedes** der beiden Graphen in Grafik 2, in cm | 11 |
-| `ABSTAND_ZWISCHEN_GRAFIKEN_CM` | leerer Abstand zwischen zwei Graphen, in cm | 2 |
+| `ABSTAND_ZWISCHEN_GRAFIKEN_CM` | leerer Abstand zwischen zwei Rahmen, in cm | 2 |
+| `RAHMEN_ANZEIGEN` | Rahmen um jeden Graphen zeichnen? | `True` |
+| `RAHMEN_FARBE`, `RAHMEN_LINIENBREITE` | Farbe und Strichstärke (in Punkt) der Rahmen | `"black"`, 1.0 |
+| `RAHMEN_INNENABSTAND_CM` | Platz zwischen Rahmen und Inhalt, in cm | 0.5 |
+| `RAHMEN_AUSSENRAND_CM` | Platz zwischen Rahmen und Bildrand, in cm | 0.3 |
 | `ANZEIGE_ZOOM` | Vergrösserung im Fenster (z. B. 2 für schärfere Screenshots) | 1 |
 | `SCHRIFTGROESSE`, `LINIENBREITE` | Aussehen der Grafiken | 15, 2.5 |
 | `DPI` | Auflösung beim Speichern als PNG (nicht für die Anzeige) | 900 |

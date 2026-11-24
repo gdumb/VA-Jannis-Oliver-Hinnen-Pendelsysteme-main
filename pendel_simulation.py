@@ -71,7 +71,16 @@ GRAFIK_BREITE_CM = 20             # Breite beider Grafiken
 HOEHE_PRO_ZEITGRAFIK_CM = 8       # Höhe JEDES Graphen in Grafik 1 (Zeitverlauf),
                                   # inklusive Legende und Achsenbeschriftung
 HOEHE_PRO_PERIODENGRAFIK_CM = 11  # Höhe JEDES der beiden Graphen in Grafik 2
-ABSTAND_ZWISCHEN_GRAFIKEN_CM = 2  # leerer Abstand zwischen zwei Graphen
+ABSTAND_ZWISCHEN_GRAFIKEN_CM = 2  # leerer Abstand zwischen zwei Rahmen
+
+# Rahmen um jeden Graphen (mit Überschrift, Legende und Beschriftung).
+# Innerhalb einer Grafik sind alle Rahmen genau gleich gross, und in beiden
+# Grafiken gleich breit. So lassen sich alle Graphen gleichmässig ausschneiden.
+RAHMEN_ANZEIGEN = True            # True = Rahmen zeichnen, False = keine Rahmen
+RAHMEN_FARBE = "black"
+RAHMEN_LINIENBREITE = 1.0         # in Punkt
+RAHMEN_INNENABSTAND_CM = 0.5      # Platz zwischen Rahmen und Inhalt
+RAHMEN_AUSSENRAND_CM = 0.3        # Platz zwischen Rahmen und Bildrand
 
 # Vergrösserung der Anzeige im Fenster (1 = Originalgrösse in cm).
 # Mit 2 wird alles doppelt so gross und doppelt so fein gezeichnet; das hilft,
@@ -102,6 +111,8 @@ import numpy as np
 import matplotlib
 from matplotlib import font_manager
 from matplotlib.figure import Figure
+from matplotlib.patches import Rectangle
+from matplotlib.transforms import blended_transform_factory
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from scipy.integrate import solve_ivp
 from scipy.special import ellipk
@@ -317,9 +328,65 @@ t = np.linspace(0, t_ende, 2000)   # 2000 Zeitpunkte -> glatte Kurven
 
 CM = 1 / 2.54                      # matplotlib rechnet in Zoll: 1 cm = 1/2.54 Zoll
 
-# Abstand zwischen den Graphen: tight_layout erwartet ihn als Vielfaches der
-# Schriftgrösse. 1 cm = 72/2.54 Punkt, geteilt durch die Schriftgrösse in Punkt.
-ABSTAND = ABSTAND_ZWISCHEN_GRAFIKEN_CM * CM * 72 / SCHRIFTGROESSE
+# tight_layout erwartet Abstände als Vielfaches der Schriftgrösse.
+# Umrechnung: 1 cm = 72/2.54 Punkt, geteilt durch die Schriftgrösse in Punkt.
+def in_schriftgroessen(cm):
+    return cm * CM * 72 / SCHRIFTGROESSE
+
+
+# Abstand zwischen zwei Graphen: sichtbarer Abstand zwischen den Rahmen plus
+# auf beiden Seiten der Platz zwischen Rahmen und Inhalt
+ABSTAND = in_schriftgroessen(ABSTAND_ZWISCHEN_GRAFIKEN_CM + 2 * RAHMEN_INNENABSTAND_CM)
+# Rand um die ganze Grafik: Aussenrand plus Platz zwischen Rahmen und Inhalt
+RAND = in_schriftgroessen(RAHMEN_AUSSENRAND_CM + RAHMEN_INNENABSTAND_CM)
+
+
+def rahmen_zeichnen(figur, achsen_liste):
+    """Zeichnet um jeden Graphen (Achse mit Überschrift, Legende und
+    Beschriftung) einen Rahmen. Alle Rahmen einer Grafik sind gleich gross."""
+    if not RAHMEN_ANZEIGEN:
+        return
+
+    # Einmal "probeweise" zeichnen, damit matplotlib weiss, wie viel Platz
+    # Beschriftungen und Legenden brauchen.
+    figur.draw_without_rendering()
+
+    breite_zoll, hoehe_zoll = figur.get_size_inches()
+    innen = RAHMEN_INNENABSTAND_CM * CM / hoehe_zoll     # als Anteil der Bildhöhe
+    rand = RAHMEN_AUSSENRAND_CM * CM / breite_zoll       # als Anteil der Bildbreite
+
+    # Platz, den jeder Graph samt Beschriftung braucht (als Anteil der Bildgrösse)
+    bereiche = [ax.get_tightbbox().transformed(figur.transFigure.inverted())
+                for ax in achsen_liste]
+
+    # Alle Rahmen gleich hoch: so hoch wie der höchste Graph plus Innenabstand
+    rahmen_hoehe = max(b.height for b in bereiche) + 2 * innen
+
+    for b in bereiche:
+        mitte_y = (b.y0 + b.y1) / 2                      # Rahmen mittig um den Graphen
+        figur.patches.append(Rectangle(
+            (rand, mitte_y - rahmen_hoehe / 2),          # linke untere Ecke
+            1 - 2 * rand, rahmen_hoehe,                  # Breite, Höhe
+            transform=figur.transFigure, fill=False,
+            edgecolor=RAHMEN_FARBE, linewidth=RAHMEN_LINIENBREITE,
+        ))
+
+
+def kopfzeile(figur, ax, titel, mit_legende=True):
+    """Schreibt über einen Graphen eine fette Überschrift und darunter die
+    Legende. Beides beginnt am linken Innenrand des Rahmens, damit auch lange
+    Überschriften sicher in den Rahmen passen und alle Graphen gleich aussehen."""
+    # linker Innenrand des Rahmens, als Anteil der Bildbreite
+    links = (RAHMEN_AUSSENRAND_CM + RAHMEN_INNENABSTAND_CM) * CM / figur.get_size_inches()[0]
+    # x-Position im Bild, y-Position knapp über der Achse
+    position = blended_transform_factory(figur.transFigure, ax.transAxes)
+    legende = ax.legend(
+        handles=None if mit_legende else [],   # [] = nur Überschrift, keine Einträge
+        loc="lower left", bbox_to_anchor=(links, 1.02), bbox_transform=position,
+        ncol=2, frameon=False, borderaxespad=0, borderpad=0, alignment="left",
+        title=titel, title_fontproperties={"weight": "bold", "size": SCHRIFTGROESSE},
+    )
+    legende.get_title().set_color(FARBE_HERVORHEBUNG)
 
 anzahl = len(STARTWINKEL_ZEITVERLAUF)
 gesamthoehe_1 = (HOEHE_PRO_ZEITGRAFIK_CM * anzahl
@@ -347,13 +414,8 @@ for ax, theta0_grad in zip(achsen, STARTWINKEL_ZEITVERLAUF):
 
     # Legende oberhalb JEDES Graphen, mit dem Startwinkel als Überschrift.
     # So ist jeder Graph auch allein (als Screenshot) verständlich.
-    legende = ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
-                        frameon=False, borderaxespad=0, alignment="left",
-                        title=rf"Startwinkel $\theta_0$ = {theta0_grad}°   "
-                              rf"($m$ = {MASSE:g} kg, $l$ = {LAENGE:g} m)",
-                        title_fontproperties={"weight": "bold",
-                                              "size": SCHRIFTGROESSE})
-    legende.get_title().set_color(FARBE_HERVORHEBUNG)
+    kopfzeile(fig1, ax, rf"Startwinkel $\theta_0$ = {theta0_grad}°   "
+                        rf"($m$ = {MASSE:g} kg, $l$ = {LAENGE:g} m)")
 
     # Achsenbeschriftung unter JEDEM Graphen
     ax.set_ylabel(r"Auslenkung $\theta$ in °")
@@ -363,8 +425,12 @@ for ax, theta0_grad in zip(achsen, STARTWINKEL_ZEITVERLAUF):
     ax.set_ylim(-1.3 * theta0_grad, 1.3 * theta0_grad)
     ax.axhline(0, color="black", linewidth=0.8)   # Nulllinie
 
-fig1.tight_layout(h_pad=ABSTAND)
+# Zweimal anordnen: Beim ersten Mal verschieben sich die Legenden noch,
+# beim zweiten Mal passt alles sicher in den Rahmen.
+for _ in range(2):
+    fig1.tight_layout(pad=RAND, h_pad=ABSTAND)
 fig1.align_ylabels(achsen)
+rahmen_zeichnen(fig1, achsen)
 
 
 # =============================================================================
@@ -404,13 +470,8 @@ ax_oben.tick_params(labelbottom=True)                 # Zahlen an der x-Achse an
 
 # Legende oberhalb der oberen Grafik (nicht im Graphen), Einträge nebeneinander,
 # mit einer Überschrift, damit der Graph auch allein verständlich ist
-legende = ax_oben.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2,
-                         frameon=False, borderaxespad=0, alignment="left",
-                         title=rf"Periodendauer in Abhängigkeit vom Startwinkel   "
-                               rf"($m$ = {MASSE:g} kg, $l$ = {LAENGE:g} m)",
-                         title_fontproperties={"weight": "bold",
-                                               "size": SCHRIFTGROESSE})
-legende.get_title().set_color(FARBE_HERVORHEBUNG)
+kopfzeile(fig2, ax_oben, rf"Periodendauer in Abhängigkeit vom Startwinkel   "
+                        rf"($m$ = {MASSE:g} kg, $l$ = {LAENGE:g} m)")
 
 # --- untere Grafik: Abweichung in Prozent ---
 ax_unten.plot(winkel, abweichung_prozent, color=FARBE_SIMULATION)
@@ -418,8 +479,9 @@ ax_unten.set_ylabel(r"Abweichung $(T - T_0)/T_0$ in %")
 ax_unten.set_xlabel(r"Startwinkel $\theta_0$ in °")
 ax_unten.set_xlim(0, WINKEL_MAX)
 ax_unten.set_ylim(0, 1.15 * abweichung_prozent.max())   # oben etwas Platz für die Beschriftung
-ax_unten.set_title(r"Abweichung der Periodendauer von $T_0$ (gilt für jede Masse und Länge)",
-                   loc="left", fontweight="bold", color=FARBE_HERVORHEBUNG, pad=12)
+kopfzeile(fig2, ax_unten,
+          r"Abweichung der Periodendauer von $T_0$ (gilt für jede Masse und Länge)",
+          mit_legende=False)
 
 # Beschriftung des hinterlegten Bereichs (rechts neben der gepunkteten Linie)
 ax_unten.text(GUELTIGKEITSGRENZE + 1, 0.95,
@@ -441,8 +503,12 @@ for w_markiert in [GUELTIGKEITSGRENZE, winkel[-1]]:
                           ha="left" if rechts else "right",
                           color=FARBE_HERVORHEBUNG, fontweight="bold")
 
-fig2.tight_layout(h_pad=ABSTAND)
+# Zweimal anordnen: Beim ersten Mal verschieben sich die Legenden noch,
+# beim zweiten Mal passt alles sicher in den Rahmen.
+for _ in range(2):
+    fig2.tight_layout(pad=RAND, h_pad=ABSTAND)
 fig2.align_ylabels([ax_oben, ax_unten])
+rahmen_zeichnen(fig2, [ax_oben, ax_unten])
 
 
 # =============================================================================
