@@ -59,9 +59,9 @@ GUELTIGKEITSGRENZE = 10
 TABELLEN_WINKEL = [1, 5, 10, 30, 60, 90]
 
 # Farben (passend zu den anderen Grafiken der Arbeit)
-FARBE_SIMULATION = "#E62222"     # Orange
-FARBE_NAEHERUNG = "#008CFF"      # Dunkelgrün
-FARBE_HERVORHEBUNG = "#5BECA9"   # Dunkelrot
+FARBE_SIMULATION = "#E62222"
+FARBE_NAEHERUNG = "#008CFF"
+FARBE_HERVORHEBUNG = "#1C1C1CFF"
 
 # Grösse der Grafiken in cm. Die Grafiken behalten diese Grösse immer; ist
 # das Fenster kleiner, erscheinen Bildlaufleisten zum Scrollen.
