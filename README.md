@@ -24,8 +24,8 @@ Das Programm
 2. bestimmt die Periodendauer T für alle Startwinkel von 1° bis 90° und vergleicht sie mit T₀
    (Grafik 2),
 3. kontrolliert die Simulation mit der exakten Formel (elliptisches Integral) und gibt eine
-   Tabelle im Terminal aus,
-4. öffnet beide Grafiken in eigenen, scrollbaren Fenstern. Gespeichert wird nichts
+   Tabelle im Terminal aus. Dieselbe Tabelle wird zusätzlich als Bild gezeichnet (Grafik 3),
+4. öffnet alle drei Grafiken in eigenen, scrollbaren Fenstern. Gespeichert wird nichts
    automatisch, das machen Sie selbst (siehe unten).
 
 Das Pendel startet immer aus der Ruhe (ohne Anfangsgeschwindigkeit). Masse m und Länge l
@@ -143,11 +143,12 @@ Ganz oben in `pendel_simulation.py` steht der Abschnitt **EINSTELLUNGEN**. Dort 
 | `ANZAHL_SCHWINGUNGEN` | gezeigte Zeitspanne in Grafik 1, in Vielfachen von T₀ | 5 |
 | `WINKEL_MIN`, `WINKEL_MAX`, `WINKEL_SCHRITT` | Winkelbereich für Grafik 2 | 1° bis 90° in 1°-Schritten |
 | `GUELTIGKEITSGRENZE` | bis zu diesem Winkel wird der Bereich hinterlegt | 10° |
-| `TABELLEN_WINKEL` | Winkel für die Tabelle im Terminal | 1, 5, 10, 30, 60, 90 |
+| `TABELLEN_WINKEL` | Winkel für die Tabelle (Terminal und Grafik 3) | dieselben wie `STARTWINKEL_ZEITVERLAUF`; eigene Liste möglich, z. B. `[1, 5, 10, 30, 60, 90]` |
 | `FARBE_SIMULATION`, `FARBE_NAEHERUNG`, `FARBE_HERVORHEBUNG` | Farben für Simulation, Näherung und Hervorhebungen (als Hex-Code, z. B. `"#E62222"`) | |
 | `GRAFIK_BREITE_CM` | Breite beider Grafiken in cm | 20 |
 | `HOEHE_PRO_ZEITGRAFIK_CM` | Höhe **jedes** Graphen in Grafik 1 (inkl. Legende und Beschriftung), in cm | 8 |
 | `HOEHE_PRO_PERIODENGRAFIK_CM` | Höhe **jedes** der beiden Graphen in Grafik 2, in cm | 11 |
+| `HOEHE_PRO_TABELLENZEILE_CM` | Höhe jeder Zeile in Grafik 3 (Tabelle), in cm; das Bild wächst mit der Anzahl Winkel | 0.9 |
 | `ABSTAND_ZWISCHEN_GRAFIKEN_CM` | leerer Abstand zwischen zwei Rahmen, in cm | 2 |
 | `RAHMEN_ANZEIGEN` | Rahmen um jeden Graphen zeichnen? | `True` |
 | `RAHMEN_FARBE`, `RAHMEN_LINIENBREITE` | Farbe und Strichstärke (in Punkt) der Rahmen | `"black"`, 1.0 |
@@ -260,6 +261,15 @@ Beide Graphen haben ihre eigene Beschriftung der Winkelachse.
 Der Bereich bis 10°, in dem die Kleinwinkelnäherung gelten soll, ist in `FARBE_HERVORHEBUNG`
 leicht hinterlegt. Dort ist
 die Abweichung höchstens 0.19 %. Danach wächst sie immer schneller und erreicht bei 90° etwa 18 %.
+
+### Grafik 3: `pendel_tabelle`
+
+Die Kontrolltabelle (siehe unten) als Bild, im gleichen Stil und mit gleich breitem Rahmen wie
+die anderen Grafiken. Spalten: Startwinkel, T aus der Simulation, T aus der exakten Formel,
+Unterschied zwischen beiden in Prozent und um wie viel Prozent T länger ist als T₀. Die Zeilen
+bis 10° (Kleinwinkelbereich) sind wie in Grafik 2 leicht hinterlegt. Welche Winkel in der
+Tabelle stehen, legt `TABELLEN_WINKEL` fest. Standardmässig sind das dieselben Winkel wie in
+Grafik 1 (`STARTWINKEL_ZEITVERLAUF`).
 
 ### Kontrolle
 

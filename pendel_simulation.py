@@ -38,10 +38,10 @@ G = 9.81          # Erdbeschleunigung g in m/s²
 # Masse und Länge werden beim Start im Terminal abgefragt. Drückt man dort
 # nur Enter, werden diese Standardwerte verwendet:
 MASSE_STANDARD = 0.0240    # Masse m der Punktmasse in kg
-LAENGE_STANDARD = 20   # Pendellänge l in m
+LAENGE_STANDARD = 15   # Pendellänge l in m
 
 # Startwinkel (in Grad) für Grafik 1 (Zeitverlauf, eine kleine Grafik pro Winkel)
-STARTWINKEL_ZEITVERLAUF = [5, 10, 30, 60, 90]
+STARTWINKEL_ZEITVERLAUF = [5, 10, 20, 30, 60, 90]
 
 # Wie viele Schwingungen (gemessen in T0) in Grafik 1 gezeigt werden
 ANZAHL_SCHWINGUNGEN = 5
@@ -49,19 +49,22 @@ ANZAHL_SCHWINGUNGEN = 5
 # Winkelbereich (in Grad) für Grafik 2 (Periodendauer in Abhängigkeit vom Startwinkel)
 WINKEL_MIN = 1
 WINKEL_MAX = 90
-WINKEL_SCHRITT = 1  # Schrittweite in Grad (kleiner = genauere Kurve, aber langsamer)
+WINKEL_SCHRITT = 0.1  # Schrittweite in Grad (kleiner = genauere Kurve, aber langsamer)
 
 # Bis zu diesem Winkel (in Grad) lasse ich die Kleinwinkelnäherung gelten.
 # Dieser Bereich wird in Grafik 2 farbig hinterlegt.
 GUELTIGKEITSGRENZE = 10
 
-# Startwinkel (in Grad), für die am Ende eine Tabelle im Terminal ausgegeben wird
-TABELLEN_WINKEL = [1, 5, 10, 30, 60, 90]
+# Startwinkel (in Grad) für die Tabelle. Sie wird im Terminal ausgegeben und
+# zusätzlich als Grafik 3 gezeichnet. Standard: dieselben Winkel wie in
+# Grafik 1. Wer andere Winkel möchte, schreibt stattdessen eine eigene Liste
+# hin, z. B.  TABELLEN_WINKEL = [1, 5, 10, 30, 60, 90]
+TABELLEN_WINKEL = STARTWINKEL_ZEITVERLAUF
 
 # Farben (passend zu den anderen Grafiken der Arbeit)
 FARBE_SIMULATION = "#E62222"
-FARBE_NAEHERUNG = "#008CFF"
-FARBE_HERVORHEBUNG = "#1C1C1CFF"
+FARBE_NAEHERUNG = "#4E6D45"
+FARBE_HERVORHEBUNG = "#204885FF"
 
 # Grösse der Grafiken in cm. Die Grafiken behalten diese Grösse immer; ist
 # das Fenster kleiner, erscheinen Bildlaufleisten zum Scrollen.
@@ -71,6 +74,8 @@ GRAFIK_BREITE_CM = 20             # Breite beider Grafiken
 HOEHE_PRO_ZEITGRAFIK_CM = 8       # Höhe JEDES Graphen in Grafik 1 (Zeitverlauf),
                                   # inklusive Legende und Achsenbeschriftung
 HOEHE_PRO_PERIODENGRAFIK_CM = 11  # Höhe JEDES der beiden Graphen in Grafik 2
+HOEHE_PRO_TABELLENZEILE_CM = 0.9  # Höhe jeder Zeile in Grafik 3 (Tabelle);
+                                  # das Bild wächst mit der Anzahl Winkel mit
 ABSTAND_ZWISCHEN_GRAFIKEN_CM = 2  # leerer Abstand zwischen zwei Rahmen
 
 # Rahmen um jeden Graphen (mit Überschrift, Legende und Beschriftung).
@@ -520,14 +525,84 @@ print(f"Kreisfrequenz omega = {omega:.5f} 1/s,   T0 = {T0:.6f} s")
 print()
 print("  θ0    T Simulation   T exakt (ellipk)  Unterschied   T länger als T0")
 print("  ----  -------------  ----------------  ------------  ---------------")
+tabellen_werte = []                           # wird für Grafik 3 weiterverwendet
 for w in TABELLEN_WINKEL:
     T_s = periodendauer_simulation(w)
     T_e = periodendauer_exakt(w)
     rel_fehler = abs(T_s - T_e) / T_e * 100   # Sim. vs. exakt in Prozent
     laenger = (T_s - T0) / T0 * 100           # Abweichung von T0 in Prozent
+    tabellen_werte.append((w, T_s, T_e, rel_fehler, laenger))
     print(f"  {w:>3}°  {T_s:11.8f} s  {T_e:14.8f} s  {rel_fehler:10.1e} %"
           f"  {laenger:13.4f} %")
 print()
+
+
+# =============================================================================
+#  SCHRITT 8b: GRAFIK 3 – dieselbe Tabelle als Bild
+# =============================================================================
+# Die Tabelle aus dem Terminal wird zusätzlich als Grafik gezeichnet, damit man
+# sie wie die anderen Grafiken speichern oder per Screenshot verwenden kann.
+# Zeilen bis zur Gültigkeitsgrenze werden wie in Grafik 2 leicht hinterlegt.
+
+def zehnerpotenz(x):
+    """Schreibt eine sehr kleine Zahl als z. B. 1.2·10⁻¹⁰ (statt 1.2e-10)."""
+    if x == 0:
+        return "0"
+    exponent = int(np.floor(np.log10(x)))
+    return rf"${x / 10**exponent:.1f} \cdot 10^{{{exponent}}}$"
+
+
+spalten = [
+    "Startwinkel\n" r"$\theta_0$",
+    "Simulation\n$T$ in s",
+    "exakt (ellipk)\n$T$ in s",
+    "Sim. – exakt\nin %",
+    "$T$ länger als\n$T_0$ in %",
+]
+zeilen = [[f"{w:g}°", f"{T_s:.6f}", f"{T_e:.6f}", zehnerpotenz(fehler), f"{laenger:.4f}"]
+          for w, T_s, T_e, fehler, laenger in tabellen_werte]
+
+# Bildhöhe: Kopfzeile (2 Zeilen hoch) + eine Zeile pro Winkel + etwa 3 cm für
+# Überschrift, Rahmen und Ränder
+hoehe_3 = (2 + len(zeilen)) * HOEHE_PRO_TABELLENZEILE_CM + 3
+fig3 = Figure(figsize=(GRAFIK_BREITE_CM * CM, hoehe_3 * CM))
+ax_tabelle = fig3.subplots()
+ax_tabelle.axis("off")                        # keine Achsen, nur die Tabelle
+
+# bbox=[0, 0, 1, 1]: Die Tabelle füllt den ganzen Platz des Graphen aus
+tabelle = ax_tabelle.table(cellText=zeilen, colLabels=spalten, cellLoc="center",
+                           bbox=[0, 0, 1, 1])
+tabelle.auto_set_font_size(False)
+tabelle.set_fontsize(SCHRIFTGROESSE)
+
+hinterlegt = matplotlib.colors.to_rgba(FARBE_HERVORHEBUNG, 0.12)
+for (zeile, spalte), zelle in tabelle.get_celld().items():
+    zelle.set_edgecolor("none")               # Zellen ohne Gitterlinien
+    if zeile == 0:                            # Kopfzeile: fett und doppelt so hoch
+        zelle.set_height(2)
+        zelle.get_text().set_fontweight("bold")
+    else:
+        zelle.set_height(1)
+        if tabellen_werte[zeile - 1][0] <= GUELTIGKEITSGRENZE:
+            zelle.set_facecolor(hinterlegt)   # Kleinwinkelbereich hinterlegen
+
+# Nur drei waagrechte Linien wie in LaTeX mit booktabs: oben, unter der
+# Kopfzeile und unten. Die Kopfzeile ist 2 Einheiten hoch, jede Zeile 1.
+einheiten = 2 + len(zeilen)
+for y, dicke in [(1, 1.5), (len(zeilen) / einheiten, 0.8), (0, 1.5)]:
+    ax_tabelle.axhline(y, color="black", linewidth=dicke)
+
+kopfzeile(fig3, ax_tabelle,
+          rf"Periodendauer im Vergleich mit $T_0$ = {T0:.4f} s   "
+          rf"($m$ = {MASSE:g} kg, $l$ = {LAENGE:g} m)",
+          mit_legende=False)
+
+for _ in range(2):
+    fig3.tight_layout(pad=RAND)
+# Tabelle genau so breit wie der Platz innerhalb des Rahmens
+innen_links = (RAHMEN_AUSSENRAND_CM + RAHMEN_INNENABSTAND_CM) * CM / fig3.get_size_inches()[0]
+fig3.subplots_adjust(left=innen_links, right=1 - innen_links)
+rahmen_zeichnen(fig3, [ax_tabelle])
 
 
 # =============================================================================
@@ -637,4 +712,5 @@ if __name__ == "__main__":
     zeige_in_fenstern([
         ("pendel_zeitverlauf", fig1),
         ("pendel_periodendauer", fig2),
+        ("pendel_tabelle", fig3),
     ])
