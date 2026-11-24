@@ -1,0 +1,132 @@
+% ============================================================================
+% Anhang_KI_Prompt.tex
+% Zusammengefasster Prompt für die KI-gestützte Erstellung der Pendelsimulation.
+%
+% Einbinden in main.tex (z. B. im Anhang):  \include{Anhang_KI_Prompt}
+% oder den Inhalt direkt in eine bestehende Datei kopieren.
+% Benötigt nur Pakete, die in VA_Grundraster.tex bereits geladen sind.
+% Die Überschriftsebene (\section) kann nach Bedarf angepasst werden.
+% ============================================================================
+
+\section{Prompt für die Simulation mit KI}
+
+\textit{Hinweis: Dieser Prompt fasst mehrere aufeinanderfolgende Anweisungen an die
+KI (Claude, Anthropic) aus einem Chatverlauf zusammen. Er wurde nachträglich gekürzt
+und geordnet; die Inhalte entsprechen den ursprünglichen Anweisungen. Spätere
+Änderungswünsche sind eingearbeitet, der Prompt beschreibt also den Endstand.}
+
+\begin{quote}
+Ich schreibe meine Vertiefungsarbeit über das mathematische Pendel und brauche Hilfe
+bei der Simulation. Ich kann selbst fast kein Python. Ich arbeite unter Windows mit
+Python~3.14 und VS~Code. Installiert sind nur numpy, matplotlib und scipy, mehr soll
+nicht nötig sein. Das Programm soll sich mit einem Klick auf \enquote{Run} in VS~Code
+starten lassen.
+
+\textbf{Ergebnis:} Genau zwei Dateien: eine Python-Datei
+\texttt{pendel\_simulation.py}, die alles berechnet und die Grafiken erzeugt, und eine
+\texttt{README.md}, die erklärt, was der Code macht.
+
+\textbf{Physikalischer Hintergrund:} In meiner Arbeit habe ich die Pendelgleichung
+$\theta'' + \frac{g}{l}\sin\theta = 0$ hergeleitet. Mit der Kleinwinkelnäherung
+$\sin\theta \approx \theta$ erhalte ich $\theta(t) = \theta_0 \cos(\omega t)$ mit
+$\omega = \sqrt{g/l}$ und die Periodendauer $T_0 = 2\pi\sqrt{l/g}$. Diese Näherung
+gilt nur für kleine Winkel, die echte Gleichung kann ich nicht von Hand lösen. Mit der
+Simulation möchte ich zeigen, wie gut die Näherung bei kleinen Winkeln ist und wie
+stark sie bei grossen Winkeln abweicht. Es geht nur um Simulation mit festen Werten,
+nicht um Messungen.
+
+\textbf{Numerik:}
+\begin{itemize}
+  \item Die Gleichung soll als System erster Ordnung geschrieben werden:
+        $\theta' = \dot\theta$ und $\dot\theta' = -\frac{g}{l}\sin\theta$.
+  \item Gelöst wird mit \texttt{scipy.integrate.solve\_ivp}, mit hoher Genauigkeit.
+  \item Das Pendel wird aus der Auslenkung $\theta_0$ ohne Anfangsgeschwindigkeit
+        losgelassen. Es gilt $g = 9.81\,\mathrm{m/s^2}$.
+  \item Im Code steht \texttt{omega} nur für die Kreisfrequenz $\sqrt{g/l}$. Die
+        Winkelgeschwindigkeit soll \texttt{theta\_dot} heissen.
+\end{itemize}
+
+\textbf{Eingabe:} Masse der Punktmasse und Pendellänge sollen frei wählbar sein. Das
+Programm fragt beim Start im Terminal danach. Drückt man nur Enter, gilt ein
+Standardwert.
+
+\textbf{Einstellungen:} Alle veränderbaren Werte stehen gesammelt ganz oben in der
+Datei, zum Beispiel $g$, Standardwerte für Masse und Länge, Startwinkel, Farben,
+Schriftgrösse, Grafikgrössen und Auflösung.
+
+\textbf{Grafik 1 (Zeitverlauf):}
+\begin{itemize}
+  \item $\theta(t)$ aus der Simulation und aus der Kleinwinkelformel, über mehrere
+        Schwingungen.
+  \item Je ein eigener Graph pro Startwinkel, untereinander angeordnet. Startwinkel
+        ursprünglich 5°, 30°, 60° und 90°, später von mir auf 5°, 10°, 30°, 60° und
+        90° geändert.
+  \item Man soll sehen, dass die Kurven bei 5° praktisch aufeinanderliegen und bei 90°
+        deutlich auseinanderlaufen.
+\end{itemize}
+
+\textbf{Grafik 2 (Periodendauer):}
+\begin{itemize}
+  \item Oben die Periodendauer in Abhängigkeit vom Startwinkel von 1° bis 90° aus der
+        Simulation, dazu $T_0$ als waagrechte Linie.
+  \item Darunter die Abweichung von $T_0$ in Prozent.
+  \item Der Bereich bis 10°, in dem ich die Kleinwinkelnäherung gelten lasse, soll
+        leicht farbig hinterlegt sein.
+  \item Die Legende soll nicht im Graphen stehen.
+\end{itemize}
+
+\textbf{Gestaltung der Grafiken:}
+\begin{itemize}
+  \item Schriften wie in meinem LaTeX-Dokument (Hauptschrift STIX Two Text). Wo meine
+        Vorlage nichts festlegt, gilt die LaTeX-Standardschrift.
+  \item Schrift gross genug für eine A4-Seite, kräftige Linien.
+  \item Farben für Simulation, Näherung und Hervorhebungen oben einstellbar.
+        Vorgegeben waren zuerst Orange (\#E67E22), Dunkelgrün (\#1B7F3B) und
+        Dunkelrot (\#8B1A1A), später habe ich sie selbst im Code angepasst.
+  \item Alle Achsen auf Deutsch und mit Einheit beschriftet, z.\,B.
+        \enquote{Zeit $t$ in s} und \enquote{Auslenkung $\theta$ in °}.
+  \item Kein Rahmen oben und rechts an den Achsen. Die Achsenbeschriftung steht unter
+        jedem einzelnen Graphen.
+  \item Zwischen den Graphen ist genug Abstand, damit man jeden einzeln sauber per
+        Screenshot ausschneiden kann.
+  \item Um jeden Graphen liegt ein Rahmen, der immer gleich gross ist.
+\end{itemize}
+
+\textbf{Anzeige und Speichern:}
+\begin{itemize}
+  \item Die Grafiken werden nicht automatisch gespeichert, sondern in Fenstern
+        geöffnet. Speichern mache ich selbst.
+  \item Wird ein Fenster verkleinert, sollen die Graphen nicht zusammengedrückt werden.
+        Stattdessen soll man scrollen können. Die Höhe der Graphen ist einstellbar.
+  \item Die Bildqualität soll makellos sein, auch auf meinem hochauflösenden
+        Bildschirm.
+\end{itemize}
+
+\textbf{Code und README:}
+\begin{itemize}
+  \item Der Code soll ausführlich und auf Deutsch kommentiert sein, damit ich als
+        Anfänger jeden Schritt nachvollziehen und das Kapitel selbst schreiben kann.
+  \item Die README erklärt auf Deutsch und in einfachen Worten:
+        \begin{itemize}
+          \item was der Code macht und wie man ihn startet,
+          \item welche Werte man ändern kann,
+          \item warum die Gleichung für den Computer in ein System erster Ordnung
+                umgeschrieben werden muss,
+          \item was \texttt{solve\_ivp} ungefähr macht,
+          \item was man in den Grafiken sieht.
+        \end{itemize}
+\end{itemize}
+
+\textbf{Kontrolle:}
+\begin{itemize}
+  \item Bevor du fertig meldest, prüfe selbst, ob die Simulation stimmt: Bei 1° muss
+        die Periodendauer auf weniger als 0.01\,\% genau $T_0$ sein, bei 90° etwa
+        18\,\% länger.
+  \item Zur Kontrolle dient die exakte Lösung mit dem elliptischen Integral
+        (\texttt{scipy.special.ellipk} mit $m = \sin^2(\theta_0/2)$).
+  \item Lass den Code laufen und prüfe, ob die Grafiken gut lesbar sind.
+  \item Gib mir am Schluss in einfachen Worten eine Zusammenfassung und eine Tabelle:
+        um wie viel Prozent die Periodendauer bei 5°, 10°, 30°, 60° und 90° länger ist
+        als $T_0$.
+\end{itemize}
+\end{quote}
