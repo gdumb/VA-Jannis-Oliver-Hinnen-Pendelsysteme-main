@@ -38,7 +38,7 @@ G = 9.81          # Erdbeschleunigung g in m/s²
 # Masse und Länge werden beim Start im Terminal abgefragt. Drückt man dort
 # nur Enter, werden diese Standardwerte verwendet:
 MASSE_STANDARD = 0.0240    # Masse m der Punktmasse in kg
-LAENGE_STANDARD = 15   # Pendellänge l in m
+LAENGE_STANDARD = 0.15   # Pendellänge l in m
 
 # Startwinkel (in Grad) für Grafik 1 (Zeitverlauf, eine kleine Grafik pro Winkel)
 STARTWINKEL_ZEITVERLAUF = [5, 10, 20, 30, 60, 90]
@@ -49,7 +49,7 @@ ANZAHL_SCHWINGUNGEN = 5
 # Winkelbereich (in Grad) für Grafik 2 (Periodendauer in Abhängigkeit vom Startwinkel)
 WINKEL_MIN = 1
 WINKEL_MAX = 90
-WINKEL_SCHRITT = 0.1  # Schrittweite in Grad (kleiner = genauere Kurve, aber langsamer)
+WINKEL_SCHRITT = 1  # Schrittweite in Grad (kleiner = genauere Kurve, aber langsamer)
 
 # Bis zu diesem Winkel (in Grad) lasse ich die Kleinwinkelnäherung gelten.
 # Dieser Bereich wird in Grafik 2 farbig hinterlegt.

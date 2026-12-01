@@ -1,6 +1,6 @@
 % ============================================================================
 % Anhang_KI_Prompt.tex
-% Zusammengefasster Prompt für die KI-gestützte Erstellung der Pendelsimulation.
+% Zusammenfassung der Prompts für die KI-gestützte Erstellung der Pendelsimulation.
 %
 % Einbinden in main.tex (z. B. im Anhang):  \include{Anhang_KI_Prompt}
 % oder den Inhalt direkt in eine bestehende Datei kopieren.
@@ -8,125 +8,111 @@
 % Die Überschriftsebene (\section) kann nach Bedarf angepasst werden.
 % ============================================================================
 
-\section{Prompt für die Simulation mit KI}
+\section{Prompts für die Simulation mit KI}
 
-\textit{Hinweis: Dieser Prompt fasst mehrere aufeinanderfolgende Anweisungen an die
-KI (Claude, Anthropic) aus einem Chatverlauf zusammen. Er wurde nachträglich gekürzt
-und geordnet; die Inhalte entsprechen den ursprünglichen Anweisungen. Spätere
-Änderungswünsche sind eingearbeitet, der Prompt beschreibt also den Endstand.}
+\textit{Hinweis: Die Simulation wurde mit der KI Claude (Anthropic) erstellt. Die
+folgende Übersicht fasst die Anweisungen aus dem Chatverlauf zusammen. Sie wurde
+ebenfalls von der KI verfasst und ist kein wörtliches Zitat. Den Text des ersten Prompts,
+einschliesslich der Gleichungen, habe ich mit Hilfe einer KI formuliert.
+Der erste Prompt und die
+späteren Anweisungen sind getrennt und in zeitlicher Reihenfolge aufgeführt. Spätere
+Anweisungen ersetzen teilweise frühere.}
+
+\textbf{Erster Prompt (zusammengefasst)}
 
 \begin{quote}
 Ich schreibe meine Vertiefungsarbeit über das mathematische Pendel und brauche Hilfe
-bei der Simulation. Ich kann selbst fast kein Python. Ich arbeite unter Windows mit
-Python~3.14 und VS~Code. Installiert sind nur numpy, matplotlib und scipy, mehr soll
-nicht nötig sein. Das Programm soll sich mit einem Klick auf \enquote{Run} in VS~Code
-starten lassen.
+bei der Simulation. Ich kann selbst fast kein Python. Ich habe Python~3.14 auf Windows,
+arbeite in VS~Code und habe numpy, matplotlib und scipy installiert, mehr soll nicht
+nötig sein. Ein Klick auf \enquote{Run} soll reichen.
 
-\textbf{Ergebnis:} Genau zwei Dateien: eine Python-Datei
-\texttt{pendel\_simulation.py}, die alles berechnet und die Grafiken erzeugt, und eine
-\texttt{README.md}, die erklärt, was der Code macht.
+\textbf{Ergebnis:} Genau zwei Dateien: \texttt{pendel\_simulation.py}, die alles
+berechnet und beide Grafiken erzeugt, und \texttt{README.md}, die erklärt, was der Code
+macht.
 
-\textbf{Physikalischer Hintergrund:} In meiner Arbeit habe ich die Pendelgleichung
+\textbf{Hintergrund:} In meiner Arbeit habe ich die Pendelgleichung
 $\theta'' + \frac{g}{l}\sin\theta = 0$ hergeleitet. Mit der Kleinwinkelnäherung
-$\sin\theta \approx \theta$ erhalte ich $\theta(t) = \theta_0 \cos(\omega t)$ mit
-$\omega = \sqrt{g/l}$ und die Periodendauer $T_0 = 2\pi\sqrt{l/g}$. Diese Näherung
-gilt nur für kleine Winkel, die echte Gleichung kann ich nicht von Hand lösen. Mit der
-Simulation möchte ich zeigen, wie gut die Näherung bei kleinen Winkeln ist und wie
-stark sie bei grossen Winkeln abweicht. Es geht nur um Simulation mit festen Werten,
-nicht um Messungen.
+$\sin\theta \approx \theta$ komme ich auf $\theta(t) = \theta_0 \cos(\omega t)$ mit
+$\omega = \sqrt{g/l}$ und auf die Periodendauer $T_0 = 2\pi\sqrt{l/g}$. Das gilt nur für
+kleine Winkel, und die echte Gleichung kann ich nicht von Hand lösen. Ich möchte zeigen,
+wie gut die Näherung bei kleinen Winkeln ist und wie stark sie bei grossen Winkeln
+danebenliegt. Es geht nur um Simulation mit festen Werten, nicht um Messungen.
 
 \textbf{Numerik:}
 \begin{itemize}
-  \item Die Gleichung soll als System erster Ordnung geschrieben werden:
-        $\theta' = \dot\theta$ und $\dot\theta' = -\frac{g}{l}\sin\theta$.
-  \item Gelöst wird mit \texttt{scipy.integrate.solve\_ivp}, mit hoher Genauigkeit.
+  \item Die Gleichung als System erster Ordnung schreiben
+        ($\theta' = \dot\theta$ und $\dot\theta' = -\frac{g}{l}\sin\theta$) und mit
+        \texttt{scipy.integrate.solve\_ivp} mit hoher Genauigkeit lösen.
   \item Das Pendel wird aus der Auslenkung $\theta_0$ ohne Anfangsgeschwindigkeit
-        losgelassen. Es gilt $g = 9.81\,\mathrm{m/s^2}$.
-  \item Im Code steht \texttt{omega} nur für die Kreisfrequenz $\sqrt{g/l}$. Die
-        Winkelgeschwindigkeit soll \texttt{theta\_dot} heissen.
+        losgelassen, mit $g = 9.81\,\mathrm{m/s^2}$ und einer Pendellänge von 1\,m.
+  \item \texttt{omega} steht für die Kreisfrequenz $\sqrt{g/l}$. Die
+        Winkelgeschwindigkeit soll im Code \texttt{theta\_dot} heissen.
 \end{itemize}
 
-\textbf{Eingabe:} Masse der Punktmasse und Pendellänge sollen frei wählbar sein. Das
-Programm fragt beim Start im Terminal danach. Drückt man nur Enter, gilt ein
-Standardwert.
+\textbf{Grafik 1:} $\theta(t)$ über etwa drei Schwingungen, aus der Simulation und mit der
+Kleinwinkelformel, für die Startwinkel 5°, 30°, 60° und 90°, als vier kleine Grafiken
+untereinander. Bei 5° sollen die Kurven praktisch aufeinanderliegen, bei 90° deutlich
+auseinanderlaufen.
 
-\textbf{Einstellungen:} Alle veränderbaren Werte stehen gesammelt ganz oben in der
-Datei, zum Beispiel $g$, Standardwerte für Masse und Länge, Startwinkel, Farben,
-Schriftgrösse, Grafikgrössen und Auflösung.
+\textbf{Grafik 2:} Die Periodendauer in Abhängigkeit vom Startwinkel von 1° bis 90° aus der
+Simulation, dazu $T_0$ als waagrechte Linie. Darunter die Abweichung in Prozent. Der
+Bereich bis 10°, in dem ich die Kleinwinkelnäherung gelten lasse, soll leicht farbig
+hinterlegt sein.
 
-\textbf{Grafik 1 (Zeitverlauf):}
+\textbf{Gestaltung:}
 \begin{itemize}
-  \item $\theta(t)$ aus der Simulation und aus der Kleinwinkelformel, über mehrere
-        Schwingungen.
-  \item Je ein eigener Graph pro Startwinkel, untereinander angeordnet. Startwinkel
-        ursprünglich 5°, 30°, 60° und 90°, später von mir auf 5°, 10°, 30°, 60° und
-        90° geändert.
-  \item Man soll sehen, dass die Kurven bei 5° praktisch aufeinanderliegen und bei 90°
-        deutlich auseinanderlaufen.
+  \item Schrift DejaVu Sans, gross genug für eine A4-Seite, kräftige Linien.
+  \item Simulation in Orange (\#E67E22), Kleinwinkelnäherung in Dunkelgrün (\#1B7F3B),
+        Hervorhebungen in Dunkelrot (\#8B1A1A).
+  \item Alle Achsen auf Deutsch und mit Einheit beschriften. Rahmen oben und rechts
+        weglassen.
+  \item Jede Grafik als PNG (300 dpi) und als PDF in einen Ordner \texttt{grafiken}
+        speichern.
 \end{itemize}
 
-\textbf{Grafik 2 (Periodendauer):}
-\begin{itemize}
-  \item Oben die Periodendauer in Abhängigkeit vom Startwinkel von 1° bis 90° aus der
-        Simulation, dazu $T_0$ als waagrechte Linie.
-  \item Darunter die Abweichung von $T_0$ in Prozent.
-  \item Der Bereich bis 10°, in dem ich die Kleinwinkelnäherung gelten lasse, soll
-        leicht farbig hinterlegt sein.
-  \item Die Legende soll nicht im Graphen stehen.
-\end{itemize}
+\textbf{Code und README:} Werte wie Länge, $g$ und Startwinkel sollen ganz oben in der
+Datei stehen. Der Code soll ausführlich auf Deutsch kommentiert sein, damit ich als
+Anfänger jeden Schritt nachvollziehen und das Kapitel dazu selbst schreiben kann. Die
+README soll auf Deutsch und in einfachen Worten erklären, was der Code macht, wie man ihn
+startet, welche Werte man ändern kann, warum man die Gleichung in ein System erster
+Ordnung umschreiben muss, was \texttt{solve\_ivp} ungefähr macht und was man in den
+Grafiken sieht.
 
-\textbf{Gestaltung der Grafiken:}
-\begin{itemize}
-  \item Schriften wie in meinem LaTeX-Dokument (Hauptschrift STIX Two Text). Wo meine
-        Vorlage nichts festlegt, gilt die LaTeX-Standardschrift.
-  \item Schrift gross genug für eine A4-Seite, kräftige Linien.
-  \item Farben für Simulation, Näherung und Hervorhebungen oben einstellbar.
-        Vorgegeben waren zuerst Orange (\#E67E22), Dunkelgrün (\#1B7F3B) und
-        Dunkelrot (\#8B1A1A), später habe ich sie selbst im Code angepasst.
-  \item Alle Achsen auf Deutsch und mit Einheit beschriftet, z.\,B.
-        \enquote{Zeit $t$ in s} und \enquote{Auslenkung $\theta$ in °}.
-  \item Kein Rahmen oben und rechts an den Achsen. Die Achsenbeschriftung steht unter
-        jedem einzelnen Graphen.
-  \item Zwischen den Graphen ist genug Abstand, damit man jeden einzeln sauber per
-        Screenshot ausschneiden kann.
-  \item Um jeden Graphen liegt ein Rahmen, der immer gleich gross ist.
-\end{itemize}
-
-\textbf{Anzeige und Speichern:}
-\begin{itemize}
-  \item Die Grafiken werden nicht automatisch gespeichert, sondern in Fenstern
-        geöffnet. Speichern mache ich selbst.
-  \item Wird ein Fenster verkleinert, sollen die Graphen nicht zusammengedrückt werden.
-        Stattdessen soll man scrollen können. Die Höhe der Graphen ist einstellbar.
-  \item Die Bildqualität soll makellos sein, auch auf meinem hochauflösenden
-        Bildschirm.
-\end{itemize}
-
-\textbf{Code und README:}
-\begin{itemize}
-  \item Der Code soll ausführlich und auf Deutsch kommentiert sein, damit ich als
-        Anfänger jeden Schritt nachvollziehen und das Kapitel selbst schreiben kann.
-  \item Die README erklärt auf Deutsch und in einfachen Worten:
-        \begin{itemize}
-          \item was der Code macht und wie man ihn startet,
-          \item welche Werte man ändern kann,
-          \item warum die Gleichung für den Computer in ein System erster Ordnung
-                umgeschrieben werden muss,
-          \item was \texttt{solve\_ivp} ungefähr macht,
-          \item was man in den Grafiken sieht.
-        \end{itemize}
-\end{itemize}
-
-\textbf{Kontrolle:}
-\begin{itemize}
-  \item Bevor du fertig meldest, prüfe selbst, ob die Simulation stimmt: Bei 1° muss
-        die Periodendauer auf weniger als 0.01\,\% genau $T_0$ sein, bei 90° etwa
-        18\,\% länger.
-  \item Zur Kontrolle dient die exakte Lösung mit dem elliptischen Integral
-        (\texttt{scipy.special.ellipk} mit $m = \sin^2(\theta_0/2)$).
-  \item Lass den Code laufen und prüfe, ob die Grafiken gut lesbar sind.
-  \item Gib mir am Schluss in einfachen Worten eine Zusammenfassung und eine Tabelle:
-        um wie viel Prozent die Periodendauer bei 5°, 10°, 30°, 60° und 90° länger ist
-        als $T_0$.
-\end{itemize}
+\textbf{Kontrolle:} Prüfe selbst, ob die Simulation stimmt: Bei 1° muss die Periodendauer
+auf weniger als 0.01\,\% genau $T_0$ sein, bei 90° etwa 18\,\% länger. Zur Kontrolle dient
+die exakte Lösung mit dem elliptischen Integral (\texttt{scipy.special.ellipk} mit
+$m = \sin^2(\theta_0/2)$). Lass den Code laufen und prüfe, ob die Grafiken gut lesbar sind.
+Sage mir am Schluss in einfachen Worten, was entstanden ist, und gib mir eine Tabelle, um
+wie viel Prozent die Periodendauer bei 5°, 10°, 30°, 60° und 90° länger ist als $T_0$.
 \end{quote}
+
+\textbf{Spätere Anweisungen (zusammengefasst)}
+
+\begin{enumerate}
+  \item Die PNGs sollen nicht automatisch gespeichert werden, das möchte ich selbst tun.
+        Es sollen einfach alle Grafiken geöffnet werden.
+  \item Das Gewicht der Punktmasse und die Pendellänge möchte ich frei auswählen können.
+        Auf Rückfrage der KI wählte ich die vorgeschlagene Abfrage beim Start und
+        begründete die Masse damit, dass sie bei grossen Winkeln eine Rolle spiele. Die
+        KI wies darauf hin, dass sich die Masse in der Gleichung herauskürzt.
+  \item Wird das Fenster verkleinert, sollen die Graphen nicht zusammengedrückt werden,
+        sondern man soll scrollen können. Die Höhe der Graphen soll einstellbar sein.
+        Die Legende der Periodendauer soll nicht im Graphen stehen. Die Schriftarten
+        sollen mit meiner LaTeX-Vorlage übereinstimmen (Vorlage eingefügt). Steht dort
+        zu einem Punkt nichts, gilt die LaTeX-Standardschrift.
+  \item Die Achsenbeschriftung soll unter jedem Graphen stehen. Die Graphen sollen genug
+        Abstand haben, damit man jeden einzeln sauber per Screenshot ausschneiden kann.
+        Die Bildqualität soll makellos sein; sie war trotz 600 dpi schlecht.
+  \item Um jeden Graphen soll ein immer gleich grosser Rahmen liegen, damit die
+        Screenshots gleichmässig werden.
+  \item Aus meinen Anweisungen soll eine Zusammenfassung für den Anhang entstehen, und
+        diese als Datei.
+  \item Die Tabelle der Abweichungen soll als drittes Bild geplottet werden.
+  \item Die Tabelle soll sich den eingestellten Winkeln anpassen.
+  \item Die Zusammenfassung der Prompts war nicht ganz wahrheitsgetreu. (Die KI hat sie
+        daraufhin mit dem Chatverlauf abgeglichen und überarbeitet.)
+\end{enumerate}
+
+Dazu kamen Verständnisfragen an die KI, unter anderem zur Bedeutung von $T_0$, zum
+Rechenverfahren DOP853, zum elliptischen Integral und zum Nutzen der Simulation. Werte wie
+Farben, Startwinkel, Schriftgrösse und Auflösung habe ich zum Teil selbst im Code geändert.
